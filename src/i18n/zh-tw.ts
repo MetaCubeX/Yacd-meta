@@ -16,6 +16,7 @@ export const data = {
   conn_unit: '條',
   realtime_traffic: '即時流量',
   last_n_seconds: '過去 {{seconds}} 秒',
+  back_to_live: '回到即時',
   current_process_memory: '目前行程佔用',
   memory_peak: '記憶體峰值',
   rule_count: '規則數量',

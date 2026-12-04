@@ -60,10 +60,38 @@
   color: var(--color-text-highlight);
 }
 
+.cardSubtitleRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 2px;
+}
+
 .cardSubtitle {
   margin: 2px 0 0;
   font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
   color: var(--color-text-secondary);
+}
+
+.cardSubtitleRow .cardSubtitle {
+  margin-top: 0;
+}
+
+.liveButton {
+  padding: 1px 7px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background-color: var(--color-accent-soft-bg);
+  color: var(--color-accent-soft-fg);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.5;
+  cursor: pointer;
+
+  &:hover {
+    filter: brightness(1.06);
+  }
 }
 
 /* 大号数值 + 小号单位 */
@@ -161,12 +189,12 @@
 }
 
 .chart {
-  height: 220px;
-  margin-top: 16px;
+  height: 236px;
+  margin-top: 14px;
 }
 
 .memoryChart {
-  height: 96px;
+  height: 108px;
   margin-top: 12px;
 }
 

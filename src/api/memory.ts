@@ -5,38 +5,49 @@ import { buildWebSocketURL, getURLAndInit } from '../misc/request-helper';
 const endpoint = '/memory';
 const textDecoder = new TextDecoder('utf-8');
 
-const Size = 150;
+const Size = 300;
+
+export type MemorySample = {
+  /** Unix timestamp in seconds, strictly monotonic for chart rendering */
+  time: number;
+  inuse: number;
+  oslimit: number;
+};
+
+type MemoryListener = (sample: MemorySample) => void;
 
 const memory = {
-  labels: Array(Size)
-    .fill(0)
-    .map((_, i) => Date.now() - (Size - i) * 1000),
-  inuse: Array(Size).fill(null),
-  oslimit: Array(Size).fill(null),
-
+  samples: [] as MemorySample[],
   size: Size,
-  subscribers: [] as Array<(o: { inuse: number; oslimit: number }) => void>,
+  subscribers: [] as MemoryListener[],
+
   appendData(o: { inuse: number; oslimit: number }) {
-    this.inuse.shift();
-    this.oslimit.shift();
-    this.labels.shift();
+    const nowSec = Math.floor(Date.now() / 1000);
+    const prevTime = this.samples.length > 0 ? this.samples[this.samples.length - 1].time : 0;
+    const sample: MemorySample = {
+      time: nowSec > prevTime ? nowSec : prevTime + 1,
+      inuse: o.inuse,
+      oslimit: o.oslimit,
+    };
 
-    const l = Date.now();
-    this.inuse.push(o.inuse);
-    this.oslimit.push(o.oslimit);
-    this.labels.push(l);
+    if (this.samples.length >= this.size) {
+      this.samples.shift();
+    }
+    this.samples.push(sample);
 
-    this.subscribers.forEach((f) => f(o));
+    this.subscribers.forEach((f) => f(sample));
   },
 
-  subscribe(listener: (x: any) => void) {
+  subscribe(listener: MemoryListener) {
     this.subscribers.push(listener);
     return () => {
       const idx = this.subscribers.indexOf(listener);
-      this.subscribers.splice(idx, 1);
+      if (idx >= 0) this.subscribers.splice(idx, 1);
     };
   },
 };
+
+export type MemoryStream = typeof memory;
 
 let fetched = false;
 let decoded = '';

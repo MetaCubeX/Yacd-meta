@@ -3,69 +3,73 @@ import * as React from 'react';
 
 import * as connAPI from '~/api/connections';
 import type { ConnectionsData } from '~/api/connections';
-import { fetchData as fetchMemory } from '~/api/memory';
+import { fetchData as fetchMemory, type MemorySample } from '~/api/memory';
 import { fetchRules } from '~/api/rules';
-import { fetchData as fetchTraffic } from '~/api/traffic';
+import { fetchData as fetchTraffic, type TrafficSample } from '~/api/traffic';
 import { ClashAPIConfig } from '~/types';
 
-const { useCallback, useEffect, useRef, useState } = React;
+import { latestMemoryOf, peakMemoryOf } from './utils';
 
-/** 图表窗口长度（秒），后端每秒推送一帧 */
+const { useCallback, useEffect, useState } = React;
+
+/** 默认可视窗口长度（秒），后端每秒推送一帧 */
 export const CHART_WINDOW = 60;
 
-/**
- * 可视窗口比当前时刻滞后一个推送周期。最新的点始终落在右边缘之外，
- * 曲线右端永远是满的，不会因为推送早到晚到而出现忽长忽短的缺口。
- */
-const RENDER_DELAY = 1000;
+export type ChartTheme = {
+  isDark: boolean;
+  textColor: string;
+  gridColor: string;
+  crosshairColor: string;
+  labelBgColor: string;
+  labelTextColor: string;
+  fontFamily: string;
+};
 
-/** 纵轴量程每帧向目标值靠拢的比例，越小越跟手 */
-const Y_EASING = 0.08;
+function readChartTheme(): ChartTheme {
+  const root = document.documentElement;
+  const attr = root.getAttribute('data-theme');
+  const isDark =
+    attr === 'dark' ||
+    (attr !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+  const rootStyle = getComputedStyle(root);
+  const bodyStyle = getComputedStyle(document.body);
 
-type Range = { min: number; max: number };
+  return {
+    isDark,
+    textColor:
+      rootStyle.getPropertyValue('--color-text-secondary').trim() ||
+      (isDark ? '#9ca3af' : '#64748b'),
+    gridColor: isDark ? 'rgba(148, 163, 184, 0.14)' : 'rgba(100, 116, 139, 0.16)',
+    crosshairColor: isDark ? 'rgba(148, 163, 184, 0.55)' : 'rgba(100, 116, 139, 0.48)',
+    labelBgColor: isDark ? '#374151' : '#334155',
+    labelTextColor: '#f8fafc',
+    fontFamily: bodyStyle.fontFamily || 'system-ui, sans-serif',
+  };
+}
 
-/**
- * 让图表按「坐标轴窗口逐帧前进」的方式滚动。
- *
- * 滑动窗口里索引 i 的像素位置是固定的，所以让元素做补间只会让曲线原地起伏（果冻感）。
- * 这里改成关掉元素动画、每帧把 x 轴推到「此刻往前 CHART_WINDOW 秒」，
- * 数据点按各自的时间戳定位，曲线就是匀速左移。纵轴量程用指数缓动跟随
- * getRange()，出现尖峰时是平滑缩放而不是整条曲线瞬移。
- */
-export function useScrollingChart(chartRef: React.RefObject<any>, getRange: () => Range) {
-  const getRangeRef = useRef(getRange);
-  getRangeRef.current = getRange;
+/** Subscribes to active theme and custom font changes for canvas-based charts. */
+export function useChartTheme(): ChartTheme {
+  const [theme, setTheme] = useState<ChartTheme>(readChartTheme);
 
   useEffect(() => {
-    let raf = 0;
-    let shown: Range | null = null;
+    const sync = () => setTheme(readChartTheme());
+    const observer = new MutationObserver(sync);
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['data-theme', 'style'],
+    });
 
-    const frame = () => {
-      raf = requestAnimationFrame(frame);
-      const chart = chartRef.current;
-      if (!chart) return;
+    const media = window.matchMedia('(prefers-color-scheme: dark)');
+    media.addEventListener('change', sync);
+    sync();
 
-      const target = getRangeRef.current();
-      // 首帧直接落到目标量程，避免开局曲线从零“长”出来
-      shown = shown
-        ? {
-            min: shown.min + (target.min - shown.min) * Y_EASING,
-            max: shown.max + (target.max - shown.max) * Y_EASING,
-          }
-        : target;
-
-      const xMax = Date.now() - RENDER_DELAY;
-      const { x, y } = chart.options.scales;
-      x.min = xMax - CHART_WINDOW * 1000;
-      x.max = xMax;
-      y.min = shown.min;
-      y.max = shown.max;
-      chart.update('none');
+    return () => {
+      observer.disconnect();
+      media.removeEventListener('change', sync);
     };
+  }, []);
 
-    raf = requestAnimationFrame(frame);
-    return () => cancelAnimationFrame(raf);
-  }, [chartRef]);
+  return theme;
 }
 
 type ConnectionSummary = {
@@ -130,46 +134,58 @@ export function useRulesCount(apiConfig: ClashAPIConfig): number | undefined {
   return data?.length;
 }
 
-/** 流量曲线：订阅 /traffic 的共享数据源，每次推送把窗口内的数组复制出来触发渲染 */
-export function useTraffic(apiConfig: ClashAPIConfig) {
-  const traffic = fetchTraffic(apiConfig);
-  const [data, setData] = useState({
-    up: [...traffic.up],
-    down: [...traffic.down],
-    labels: [...traffic.labels],
-  });
+/** 流量流式数据源：卡片读 latest 更新数字，图表直接订阅 stream 做增量推送 */
+export function useTrafficStream(apiConfig: ClashAPIConfig) {
+  const stream = fetchTraffic(apiConfig);
+  const [latest, setLatest] = useState<TrafficSample | null>(
+    () => stream.samples[stream.samples.length - 1] ?? null,
+  );
 
   useEffect(() => {
-    return traffic.subscribe(() => {
-      setData({
-        up: [...traffic.up],
-        down: [...traffic.down],
-        labels: [...traffic.labels],
-      });
+    setLatest(stream.samples[stream.samples.length - 1] ?? null);
+    return stream.subscribe((sample) => {
+      setLatest(sample);
     });
-  }, [traffic]);
+  }, [stream]);
 
-  return data;
+  return {
+    stream,
+    latest,
+    isLoading: latest === null,
+  };
 }
 
-/** 内存曲线，同 useTraffic */
-export function useMemory(apiConfig: ClashAPIConfig) {
-  const memory = fetchMemory(apiConfig);
-  const [data, setData] = useState({
-    inuse: [...memory.inuse],
-    oslimit: [...memory.oslimit],
-    labels: [...memory.labels],
-  });
+type MemorySummary = {
+  latest: number;
+  peak: number;
+  hasData: boolean;
+};
+
+function readMemorySummary(samples: readonly MemorySample[]): MemorySummary {
+  const latest = latestMemoryOf(samples);
+  return {
+    latest,
+    peak: peakMemoryOf(samples, CHART_WINDOW),
+    hasData: latest > 0,
+  };
+}
+
+/** 内存流式数据源：卡片读 latest/peak 更新指标，图表直接订阅 stream 做增量推送 */
+export function useMemoryStream(apiConfig: ClashAPIConfig) {
+  const stream = fetchMemory(apiConfig);
+  const [summary, setSummary] = useState<MemorySummary>(() => readMemorySummary(stream.samples));
 
   useEffect(() => {
-    return memory.subscribe(() => {
-      setData({
-        inuse: [...memory.inuse],
-        oslimit: [...memory.oslimit],
-        labels: [...memory.labels],
-      });
+    setSummary(readMemorySummary(stream.samples));
+    return stream.subscribe(() => {
+      setSummary(readMemorySummary(stream.samples));
     });
-  }, [memory]);
+  }, [stream]);
 
-  return data;
+  return {
+    stream,
+    latest: summary.latest,
+    peak: summary.peak,
+    isLoading: !summary.hasData,
+  };
 }

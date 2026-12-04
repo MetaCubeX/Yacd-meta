@@ -16,6 +16,7 @@ export const data = {
   conn_unit: 'conns',
   realtime_traffic: 'Realtime Traffic',
   last_n_seconds: 'Last {{seconds}} seconds',
+  back_to_live: 'Live',
   current_process_memory: 'Current process',
   memory_peak: 'Peak',
   rule_count: 'Rules',

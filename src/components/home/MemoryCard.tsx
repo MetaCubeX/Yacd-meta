@@ -1,14 +1,16 @@
-import { Suspense } from 'react';
+import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Skeleton, SkeletonText } from '~/components/shared/Skeleton';
 import prettyBytes from '~/misc/pretty-bytes';
-import { CHART_WINDOW, useMemory, useRulesCount } from '~/modules/home/hooks';
-import { formatCount, hasSample, latestOf, peakOf, splitBytes } from '~/modules/home/utils';
+import { useMemoryStream, useRulesCount } from '~/modules/home/hooks';
+import { formatClockTime, formatCount, splitBytes } from '~/modules/home/utils';
 import { ClashAPIConfig } from '~/types';
 
 import s from './Home.module.scss';
-import MemoryChart from './MemoryChart';
+import MemoryChart, { type MemoryHoverSample } from './MemoryChart';
+
+const { useState } = React;
 
 type Props = {
   apiConfig: ClashAPIConfig;
@@ -17,17 +19,18 @@ type Props = {
 
 export default function MemoryCard({ apiConfig, selectedChartStyleIndex }: Props) {
   const { t } = useTranslation();
-  const memory = useMemory(apiConfig);
+  const { stream, latest, peak, isLoading } = useMemoryStream(apiConfig);
   const rulesCount = useRulesCount(apiConfig);
+  const [hovered, setHovered] = useState<MemoryHoverSample | null>(null);
 
-  const { value, unit } = splitBytes(latestOf(memory.inuse));
-  const peak = peakOf(memory.inuse, CHART_WINDOW);
-  const isLoading = !hasSample(memory.inuse);
+  const { value, unit } = splitBytes(hovered ? hovered.inuse : latest);
 
   return (
     <section className={s.card}>
       <h2 className={s.cardTitle}>{t('Memory Usage')}</h2>
-      <p className={s.cardSubtitle}>{t('current_process_memory')}</p>
+      <p className={s.cardSubtitle}>
+        {hovered ? formatClockTime(hovered.time) : t('current_process_memory')}
+      </p>
       <div className={s.value}>
         {isLoading ? (
           <SkeletonText width={112} className={s.valueSkeleton} />
@@ -42,9 +45,12 @@ export default function MemoryCard({ apiConfig, selectedChartStyleIndex }: Props
         {isLoading ? (
           <Skeleton height="100%" radius={8} />
         ) : (
-          <Suspense fallback={<Skeleton height="100%" radius={8} />}>
-            <MemoryChart memory={memory} styleIndex={selectedChartStyleIndex} />
-          </Suspense>
+          <MemoryChart
+            stream={stream}
+            peak={peak}
+            styleIndex={selectedChartStyleIndex}
+            onHover={setHovered}
+          />
         )}
       </div>
       <div className={s.metaRows}>

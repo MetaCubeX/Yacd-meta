@@ -5,38 +5,49 @@ import { buildWebSocketURL, getURLAndInit } from '../misc/request-helper';
 const endpoint = '/traffic';
 const textDecoder = new TextDecoder('utf-8');
 
-const Size = 150;
+const Size = 300;
+
+export type TrafficSample = {
+  /** Unix timestamp in seconds, strictly monotonic for chart rendering */
+  time: number;
+  up: number;
+  down: number;
+};
+
+type TrafficListener = (sample: TrafficSample) => void;
 
 const traffic = {
-  labels: Array(Size)
-    .fill(0)
-    .map((_, i) => Date.now() - (Size - i) * 1000),
-  up: Array(Size).fill(null),
-  down: Array(Size).fill(null),
-
+  samples: [] as TrafficSample[],
   size: Size,
-  subscribers: [] as Array<(o: { up: number; down: number }) => void>,
+  subscribers: [] as TrafficListener[],
+
   appendData(o: { up: number; down: number }) {
-    this.up.shift();
-    this.down.shift();
-    this.labels.shift();
+    const nowSec = Math.floor(Date.now() / 1000);
+    const prevTime = this.samples.length > 0 ? this.samples[this.samples.length - 1].time : 0;
+    const sample: TrafficSample = {
+      time: nowSec > prevTime ? nowSec : prevTime + 1,
+      up: o.up,
+      down: o.down,
+    };
 
-    const l = Date.now();
-    this.up.push(o.up);
-    this.down.push(o.down);
-    this.labels.push(l);
+    if (this.samples.length >= this.size) {
+      this.samples.shift();
+    }
+    this.samples.push(sample);
 
-    this.subscribers.forEach((f) => f(o));
+    this.subscribers.forEach((f) => f(sample));
   },
 
-  subscribe(listener: (x: any) => void) {
+  subscribe(listener: TrafficListener) {
     this.subscribers.push(listener);
     return () => {
       const idx = this.subscribers.indexOf(listener);
-      this.subscribers.splice(idx, 1);
+      if (idx >= 0) this.subscribers.splice(idx, 1);
     };
   },
 };
+
+export type TrafficStream = typeof traffic;
 
 let fetched = false;
 let decoded = '';
