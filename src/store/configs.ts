@@ -9,6 +9,7 @@ import {
 import { ClashAPIConfig } from '~/types';
 
 import * as configsAPI from '../api/configs';
+import * as memoryAPI from '../api/memory';
 import * as trafficAPI from '../api/traffic';
 
 import { openModal } from './modals';
@@ -47,16 +48,14 @@ export function fetchConfigs(apiConfig: ClashAPIConfig) {
       s.configs.configs = payload;
     });
 
-    const haveFetchedConfig = getHaveFetched(getState());
-
-    if (haveFetchedConfig) {
-      // normally user will land on the "traffic chart" page first
-      // calling this here will let the data start streaming
-      // the traffic chart should already subscribed to the streaming
-      trafficAPI.fetchData(apiConfig);
-    } else {
+    if (!getHaveFetched(getState())) {
       dispatch(markHaveFetchedConfig());
     }
+
+    // Pre-connect overview streams once backend reachability is confirmed so /home renders with
+    // buffered samples immediately; both calls are idempotent and also reconnect after core restarts.
+    trafficAPI.fetchData(apiConfig);
+    memoryAPI.fetchData(apiConfig);
   };
 }
 
