@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { Pause, Play, Sliders, X } from '~/components/shared/FeatherIcons';
+import { Layers, Pause, Play, Sliders, X } from '~/components/shared/FeatherIcons';
 import {
   HeaderActions,
   HeaderButton,
@@ -30,6 +30,8 @@ type Props = {
   isRefreshPaused: boolean;
   toggleIsRefreshPaused: () => void;
   isFiltering: boolean;
+  isSwitcherOpen: boolean;
+  onToggleSwitcher: () => void;
   onCloseFiltered: () => void;
   onCloseAll: () => void;
   onOpenSettings: () => void;
@@ -45,6 +47,8 @@ export function ConnectionsHeader({
   isRefreshPaused,
   toggleIsRefreshPaused,
   isFiltering,
+  isSwitcherOpen,
+  onToggleSwitcher,
   onCloseFiltered,
   onCloseAll,
   onOpenSettings,
@@ -105,6 +109,16 @@ export function ConnectionsHeader({
           label={t('close_all')}
           onClick={onCloseAll}
         />
+
+        <span className={s.switcherTrigger} data-proxy-switcher-trigger>
+          <HeaderIconButton
+            icon={<Layers size={16} />}
+            label={t('switch_group_node')}
+            active={isSwitcherOpen}
+            expanded={isSwitcherOpen}
+            onClick={onToggleSwitcher}
+          />
+        </span>
 
         <HeaderIconButton
           icon={<Sliders size={17} />}

@@ -139,6 +139,100 @@ export const NonProxyTypes = [
   'Unknown',
 ];
 
+export const SWITCHABLE_GROUP_TYPES: ReadonlySet<string> = new Set([
+  'Selector',
+  'Fallback',
+  'URLTest',
+]);
+
+export function isSwitchableGroup(proxy: ProxyItem | undefined): boolean {
+  return Boolean(proxy && Array.isArray(proxy.all) && SWITCHABLE_GROUP_TYPES.has(proxy.type));
+}
+
+export function getLatencyColor(number: number | undefined, httpsTest: boolean): string {
+  if (!number || number === 0) return '#909399';
+  const good = httpsTest ? 800 : 200;
+  const normal = httpsTest ? 1500 : 500;
+  if (number < good) return '#67c23a';
+  if (number < normal) return '#d4b75c';
+  return '#e67f3c';
+}
+
+function filterAvailableProxies(list: string[], delay: DelayMapping) {
+  return list.filter((name) => {
+    const d = delay[name];
+    if (d === undefined) {
+      return true;
+    }
+    if (d.number === 0) {
+      return false;
+    }
+    return true;
+  });
+}
+
+function getSortDelay(d: undefined | { number?: number }, proxyInfo?: ProxyItem) {
+  if (d && typeof d.number === 'number' && d.number > 0) {
+    return d.number;
+  }
+
+  const type = proxyInfo && proxyInfo.type;
+  if (type && NonProxyTypes.indexOf(type) > -1) return -1;
+
+  return 999999;
+}
+
+const ProxySortingFns = {
+  Natural: (proxies: string[]) => proxies,
+  LatencyAsc: (proxies: string[], delay: DelayMapping, proxyMapping?: ProxiesMapping) => {
+    return proxies.sort((a, b) => {
+      const d1 = getSortDelay(delay[a], proxyMapping && proxyMapping[a]);
+      const d2 = getSortDelay(delay[b], proxyMapping && proxyMapping[b]);
+      return d1 - d2;
+    });
+  },
+  LatencyDesc: (proxies: string[], delay: DelayMapping, proxyMapping?: ProxiesMapping) => {
+    return proxies.sort((a, b) => {
+      const d1 = getSortDelay(delay[a], proxyMapping && proxyMapping[a]);
+      const d2 = getSortDelay(delay[b], proxyMapping && proxyMapping[b]);
+      return d2 - d1;
+    });
+  },
+  NameAsc: (proxies: string[]) => {
+    return proxies.sort();
+  },
+  NameDesc: (proxies: string[]) => {
+    return proxies.sort((a, b) => {
+      if (a > b) return -1;
+      if (a < b) return 1;
+      return 0;
+    });
+  },
+};
+
+type ProxySortBy = keyof typeof ProxySortingFns;
+
+export function filterAvailableProxiesAndSort(
+  all: string[],
+  delay: DelayMapping,
+  hideUnavailableProxies: boolean,
+  segments: string[],
+  proxySortBy: string,
+  proxies?: ProxiesMapping,
+) {
+  let filtered = [...all];
+  if (hideUnavailableProxies) {
+    filtered = filterAvailableProxies(all, delay);
+  }
+
+  if (segments.length > 0) {
+    filtered = filtered.filter((name) => matchesFilter(name, segments));
+  }
+  // proxySortBy 来自 localStorage，可能是旧版本留下的、已经不存在的排序名
+  const sortFn = ProxySortingFns[proxySortBy as ProxySortBy] ?? ProxySortingFns.Natural;
+  return sortFn(filtered, delay, proxies);
+}
+
 /**
  * 组名按它们在 GLOBAL 组里的顺序排；同时挑出「真正的节点」（非组、非内置类型），
  * 后者是可以单独测速的那批。
@@ -287,9 +381,11 @@ export function resolveGroupTestUrl(
 /** 从 groupName 选中的节点一路往下走，得到完整的代理链 */
 export function resolveChain(proxies: ProxiesMapping, groupName: string, itemName: string) {
   const chain = [itemName, groupName];
+  const visited = new Set<string>([groupName, itemName]);
   let child: ProxyItem;
   let childKey = itemName;
-  while ((child = proxies[childKey]) && child.now) {
+  while ((child = proxies[childKey]) && child.now && !visited.has(child.now)) {
+    visited.add(child.now);
     chain.unshift(child.now);
     childKey = child.now;
   }

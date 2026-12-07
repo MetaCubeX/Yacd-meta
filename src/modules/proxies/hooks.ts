@@ -1,4 +1,10 @@
-import { useMutation, useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
+import {
+  queryOptions,
+  useMutation,
+  useQuery,
+  useQueryClient,
+  useSuspenseQuery,
+} from '@tanstack/react-query';
 import { useAtom, useAtomValue } from 'jotai';
 import * as React from 'react';
 
@@ -18,6 +24,7 @@ import { DelayMapping, FormattedProxyProvider, ProxiesMapping, ProxyItem } from 
 import { ClashAPIConfig } from '~/types';
 
 import {
+  filterAvailableProxiesAndSort,
   findReselectedGroups,
   formatProxyProviders,
   GroupKind,
@@ -25,7 +32,6 @@ import {
   GroupNows,
   matchesFilter,
   mergeDelayMapping,
-  NonProxyTypes,
   parseFilterSegments,
   ProxiesAppConfig,
   resolveChain,
@@ -73,13 +79,24 @@ async function fetchProxiesData(apiConfig: ClashAPIConfig): Promise<ProxiesData>
   return { proxies, groupNames, proxyProviders, dangleProxyNames };
 }
 
-export function useProxiesQuery(apiConfig: ClashAPIConfig) {
-  return useSuspenseQuery({
+export const proxiesQueryOptions = (apiConfig: ClashAPIConfig) =>
+  queryOptions({
     queryKey: [PROXIES_QUERY_KEY, apiConfig],
     queryFn: () => fetchProxiesData(apiConfig),
     // 窗口重新聚焦时是否重拉由 staleTime 决定，30s 是旧实现手写的那个窗口
     staleTime: 30_000,
   });
+
+export function useProxiesQuery(apiConfig: ClashAPIConfig) {
+  return useSuspenseQuery(proxiesQueryOptions(apiConfig));
+}
+
+/**
+ * Non-suspense variant sharing the /proxies query cache. Used by pages such as
+ * Connections that should not suspend their main view while proxies are loading.
+ */
+export function useProxiesQueryNoSuspense(apiConfig: ClashAPIConfig) {
+  return useQuery(proxiesQueryOptions(apiConfig));
 }
 
 /**
@@ -438,88 +455,6 @@ export function useUpdateProviderItems(
     onSettled: () => invalidate(),
   });
   return [mutate, isPending];
-}
-
-function filterAvailableProxies(list: string[], delay: DelayMapping) {
-  return list.filter((name) => {
-    const d = delay[name];
-    if (d === undefined) {
-      return true;
-    }
-    if (d.number === 0) {
-      return false;
-    }
-    return true;
-  });
-}
-
-const getSortDelay = (
-  d:
-    | undefined
-    | {
-        number?: number;
-      },
-  proxyInfo?: ProxyItem,
-) => {
-  if (d && typeof d.number === 'number' && d.number > 0) {
-    return d.number;
-  }
-
-  const type = proxyInfo && proxyInfo.type;
-  if (type && NonProxyTypes.indexOf(type) > -1) return -1;
-
-  return 999999;
-};
-
-const ProxySortingFns = {
-  Natural: (proxies: string[]) => proxies,
-  LatencyAsc: (proxies: string[], delay: DelayMapping, proxyMapping?: ProxiesMapping) => {
-    return proxies.sort((a, b) => {
-      const d1 = getSortDelay(delay[a], proxyMapping && proxyMapping[a]);
-      const d2 = getSortDelay(delay[b], proxyMapping && proxyMapping[b]);
-      return d1 - d2;
-    });
-  },
-  LatencyDesc: (proxies: string[], delay: DelayMapping, proxyMapping?: ProxiesMapping) => {
-    return proxies.sort((a, b) => {
-      const d1 = getSortDelay(delay[a], proxyMapping && proxyMapping[a]);
-      const d2 = getSortDelay(delay[b], proxyMapping && proxyMapping[b]);
-      return d2 - d1;
-    });
-  },
-  NameAsc: (proxies: string[]) => {
-    return proxies.sort();
-  },
-  NameDesc: (proxies: string[]) => {
-    return proxies.sort((a, b) => {
-      if (a > b) return -1;
-      if (a < b) return 1;
-      return 0;
-    });
-  },
-};
-
-type ProxySortBy = keyof typeof ProxySortingFns;
-
-function filterAvailableProxiesAndSort(
-  all: string[],
-  delay: DelayMapping,
-  hideUnavailableProxies: boolean,
-  segments: string[],
-  proxySortBy: string,
-  proxies?: ProxiesMapping,
-) {
-  let filtered = [...all];
-  if (hideUnavailableProxies) {
-    filtered = filterAvailableProxies(all, delay);
-  }
-
-  if (segments.length > 0) {
-    filtered = filtered.filter((name) => matchesFilter(name, segments));
-  }
-  // proxySortBy 来自 localStorage，可能是旧版本留下的、已经不存在的排序名
-  const sortFn = ProxySortingFns[proxySortBy as ProxySortBy] ?? ProxySortingFns.Natural;
-  return sortFn(filtered, delay, proxies);
 }
 
 const EMPTY_SEGMENTS: string[] = [];

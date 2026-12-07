@@ -3,7 +3,10 @@ import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { ChevronDown, Zap } from '~/components/shared/FeatherIcons';
+import { getLatencyColor } from '~/modules/proxies/utils';
 import { DelayMapping } from '~/store/types';
+
+export { getLatencyColor };
 
 import s from './ProxyCard.module.scss';
 
@@ -11,15 +14,6 @@ const { memo, useCallback, useLayoutEffect, useMemo, useRef, useState } = React;
 
 // 折叠态圆点的排布节奏：圆点 12px + 间距 5px
 const DOT_PITCH = 17;
-
-export function getLatencyColor(number: number | undefined, httpsTest: boolean): string {
-  if (!number || number === 0) return '#909399';
-  const good = httpsTest ? 800 : 200;
-  const normal = httpsTest ? 1500 : 500;
-  if (number < good) return '#67c23a';
-  if (number < normal) return '#d4b75c';
-  return '#e67f3c';
-}
 
 function countAvailableProxies(names: string[], delay: DelayMapping): number {
   return names.filter((name) => {

@@ -1,3 +1,4 @@
+import cx from 'clsx';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -11,6 +12,8 @@ import s from './ConnectionDetailModal.module.scss';
 
 type Props = {
   conn: FormattedConn | null;
+  switchableGroups: ReadonlySet<string>;
+  onSelectProxyGroup: (groupName: string) => void;
   onRequestClose: () => void;
 };
 
@@ -31,8 +34,15 @@ function DetailGrid({ items }: { items: DetailItem[] }) {
   );
 }
 
-export default function ConnectionDetailModal({ conn, onRequestClose }: Props) {
+export default function ConnectionDetailModal({
+  conn,
+  switchableGroups,
+  onSelectProxyGroup,
+  onRequestClose,
+}: Props) {
   const { t, i18n } = useTranslation();
+
+  const hops = React.useMemo(() => (conn ? [...conn.chains].reverse() : []), [conn]);
 
   const items = React.useMemo<DetailItem[]>(() => {
     if (!conn) return [];
@@ -42,8 +52,6 @@ export default function ConnectionDetailModal({ conn, onRequestClose }: Props) {
       // 路由
       { label: t('c_host'), value: conn.host },
       { label: t('c_rule'), value: conn.rule },
-      { label: t('c_node'), value: conn.chainNode },
-      { label: t('c_full_chain'), value: conn.chainsFull },
       // 流量
       { label: t('c_dl'), value: prettyBytes(conn.download) },
       { label: t('c_ul'), value: prettyBytes(conn.upload) },
@@ -91,6 +99,48 @@ export default function ConnectionDetailModal({ conn, onRequestClose }: Props) {
           </button>
         </div>
         <div className={s.body}>
+          {conn && hops.length > 0 ? (
+            <div className={s.chainSection}>
+              <span className={s.label}>{t('c_full_chain')}</span>
+              <div className={s.chainList}>
+                {hops.map((hop, idx) => {
+                  const isLeaf = idx === hops.length - 1;
+                  const canSwitch = switchableGroups.has(hop);
+                  return (
+                    <React.Fragment key={`${hop}-${idx}`}>
+                      {idx > 0 ? (
+                        <span className={s.chainSep} aria-hidden>
+                          ›
+                        </span>
+                      ) : null}
+                      {canSwitch ? (
+                        <button
+                          type="button"
+                          data-proxy-switcher-trigger
+                          className={s.chainGroupBtn}
+                          title={t('switcher_switch_group_tip', { group: hop })}
+                          onClick={() => onSelectProxyGroup(hop)}
+                        >
+                          {hop}
+                        </button>
+                      ) : (
+                        <span
+                          className={cx(s.chainHopText, {
+                            [s.chainLeaf]: isLeaf,
+                            [s.chainDirect]: isLeaf && conn.outboundType === 'Direct',
+                            [s.chainReject]: isLeaf && conn.outboundType === 'Reject',
+                          })}
+                          title={hop}
+                        >
+                          {hop}
+                        </span>
+                      )}
+                    </React.Fragment>
+                  );
+                })}
+              </div>
+            </div>
+          ) : null}
           <DetailGrid items={items} />
         </div>
       </div>

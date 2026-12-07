@@ -17,6 +17,10 @@ import {
   sortConns,
   SortState,
 } from '~/modules/connections/utils';
+import { useProxiesQueryNoSuspense } from '~/modules/proxies/hooks';
+import { isSwitchableGroup, ProxiesAppConfig } from '~/modules/proxies/utils';
+import { FormattedConn } from '~/store/connections';
+import { ProxiesMapping } from '~/store/types';
 import { ClashAPIConfig } from '~/types';
 
 import s from './Connections.module.scss';
@@ -25,14 +29,19 @@ import { ConnectionsHeader, ConnTabKey } from './ConnectionsHeader';
 import { ConnectionStats } from './ConnectionStats';
 import ConnectionTable from './ConnectionTable';
 import ModalCloseAllConnections from './ModalCloseAllConnections';
+import ProxySwitcherOverlay, { ChainContext } from './ProxySwitcherOverlay';
 
-const { useCallback, useState } = React;
+const { useCallback, useMemo, useState } = React;
+
+const EMPTY_PROXIES: ProxiesMapping = {};
+const EMPTY_GROUP_NAMES: string[] = [];
 
 type Props = {
   apiConfig: ClashAPIConfig;
+  appConfig: ProxiesAppConfig;
 };
 
-export default function Connections({ apiConfig }: Props) {
+export default function Connections({ apiConfig, appConfig }: Props) {
   const { t } = useTranslation();
   const [activeTab, setActiveTab] = useState<ConnTabKey>('active');
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
@@ -96,6 +105,101 @@ export default function Connections({ apiConfig }: Props) {
 
   const { closeConn, closeConns } = useCloseConnections(apiConfig);
 
+  const {
+    data: proxiesData,
+    dataUpdatedAt: proxiesUpdatedAt,
+    isLoading: isProxiesLoading,
+  } = useProxiesQueryNoSuspense(apiConfig);
+  const proxies = proxiesData?.proxies ?? EMPTY_PROXIES;
+  const groupNames = proxiesData?.groupNames ?? EMPTY_GROUP_NAMES;
+
+  const switchableGroups = useMemo(() => {
+    const set = new Set<string>();
+    for (const name of groupNames) {
+      if (isSwitchableGroup(proxies[name])) set.add(name);
+    }
+    return set;
+  }, [groupNames, proxies]);
+
+  const [isSwitcherOpen, setIsSwitcherOpen] = useState(false);
+  const [selectedGroup, setSelectedGroup] = useState('');
+  const [chainContext, setChainContext] = useState<ChainContext | null>(null);
+
+  const pickDefaultGroup = useCallback(() => {
+    const activeSet = new Set<string>();
+    for (const conn of conns) {
+      for (const hop of conn.chains) {
+        if (switchableGroups.has(hop)) activeSet.add(hop);
+      }
+    }
+    for (const name of groupNames) {
+      if (activeSet.has(name)) return name;
+    }
+    for (const name of groupNames) {
+      if (switchableGroups.has(name)) return name;
+    }
+    return '';
+  }, [conns, groupNames, switchableGroups]);
+
+  const effectiveSwitcherGroup = useMemo(() => {
+    if (!isSwitcherOpen) return '';
+    if (selectedGroup && switchableGroups.has(selectedGroup)) return selectedGroup;
+    return pickDefaultGroup();
+  }, [isSwitcherOpen, selectedGroup, switchableGroups, pickDefaultGroup]);
+
+  const handleSelectProxyGroup = useCallback((groupName: string, conn: FormattedConn) => {
+    const hops = [...conn.chains].reverse();
+    setSelectedGroup(groupName);
+    setChainContext({
+      host: conn.host,
+      outerGroup: hops[0] ?? groupName,
+      hops,
+    });
+    setIsSwitcherOpen(true);
+  }, []);
+
+  const handleToggleSwitcher = useCallback(() => {
+    if (isSwitcherOpen) {
+      setIsSwitcherOpen(false);
+      return;
+    }
+    if (!selectedGroup || !switchableGroups.has(selectedGroup)) {
+      setSelectedGroup(pickDefaultGroup());
+      setChainContext(null);
+    }
+    setIsSwitcherOpen(true);
+  }, [isSwitcherOpen, pickDefaultGroup, selectedGroup, switchableGroups]);
+
+  const handleCloseSwitcher = useCallback(() => {
+    setIsSwitcherOpen(false);
+  }, []);
+
+  const handleClearChainContext = useCallback(() => {
+    setChainContext(null);
+  }, []);
+
+  const canFilterByGroup = useMemo(
+    () => visibleColumns.some((c) => c.id === 'chains'),
+    [visibleColumns],
+  );
+  const chainsFilter = columnFilters.chains;
+  const isFilteringThisGroup = Boolean(
+    effectiveSwitcherGroup &&
+    chainsFilter &&
+    chainsFilter.length === 1 &&
+    chainsFilter[0] === effectiveSwitcherGroup,
+  );
+  const handleToggleFilterByGroup = useCallback(
+    (groupName: string) => {
+      if (chainsFilter && chainsFilter.length === 1 && chainsFilter[0] === groupName) {
+        setColumnFilter('chains', []);
+      } else {
+        setColumnFilter('chains', [groupName]);
+      }
+    },
+    [chainsFilter, setColumnFilter],
+  );
+
   const [isCloseAllModalOpen, setIsCloseAllModalOpen] = useState(false);
   const [isCloseFilteredModalOpen, setIsCloseFilteredModalOpen] = useState(false);
 
@@ -121,6 +225,8 @@ export default function Connections({ apiConfig }: Props) {
         isRefreshPaused={isRefreshPaused}
         toggleIsRefreshPaused={toggleIsRefreshPaused}
         isFiltering={isFiltering}
+        isSwitcherOpen={isSwitcherOpen}
+        onToggleSwitcher={handleToggleSwitcher}
         onCloseFiltered={() => setIsCloseFilteredModalOpen(true)}
         onCloseAll={() => setIsCloseAllModalOpen(true)}
         onOpenSettings={() => setIsSettingsOpen(true)}
@@ -143,7 +249,32 @@ export default function Connections({ apiConfig }: Props) {
           setColumnFilter={setColumnFilter}
           filterableColumns={filterableColumns}
           getFilterOptions={getFilterOptions}
+          switchableGroups={switchableGroups}
+          activeSwitcherGroup={isSwitcherOpen ? effectiveSwitcherGroup : null}
+          onSelectProxyGroup={handleSelectProxyGroup}
         />
+
+        {isSwitcherOpen ? (
+          <ProxySwitcherOverlay
+            apiConfig={apiConfig}
+            appConfig={appConfig}
+            proxies={proxies}
+            groupNames={groupNames}
+            dataUpdatedAt={proxiesUpdatedAt}
+            isLoading={isProxiesLoading}
+            switchableGroups={switchableGroups}
+            selectedGroup={effectiveSwitcherGroup}
+            onSelectGroup={setSelectedGroup}
+            chainContext={chainContext}
+            onClearChainContext={handleClearChainContext}
+            conns={conns}
+            canFilterByGroup={canFilterByGroup}
+            isFilteringThisGroup={isFilteringThisGroup}
+            onToggleFilterByGroup={handleToggleFilterByGroup}
+            onCloseConns={closeConns}
+            onClose={handleCloseSwitcher}
+          />
+        ) : null}
       </div>
 
       <ModalCloseAllConnections

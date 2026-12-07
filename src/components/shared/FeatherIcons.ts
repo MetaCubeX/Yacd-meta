@@ -6,6 +6,7 @@ export {
   ArrowUp,
   CheckCircle,
   ChevronDown,
+  ChevronRight,
   ChevronUp,
   Columns,
   Cpu,

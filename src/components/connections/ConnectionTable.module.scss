@@ -265,6 +265,54 @@
   color: var(--color-badge-fg);
 }
 
+.chainFlow {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+}
+
+.chainBtn {
+  flex: 0 1 auto;
+  min-width: 0;
+  padding: 2px 6px;
+  margin: -2px -2px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--color-text-secondary);
+  font-family: inherit;
+  font-size: 0.76rem;
+  font-weight: 500;
+  line-height: 1.3;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 0.14s ease,
+    border-color 0.14s ease,
+    color 0.14s ease;
+
+  &:hover {
+    background: var(--color-accent-soft-bg);
+    color: var(--color-accent-soft-fg);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--color-focus-blue);
+    outline-offset: -1px;
+  }
+}
+
+.chainBtnActive {
+  background: var(--color-accent-soft-bg);
+  border-color: var(--color-focus-blue);
+  color: var(--color-accent-soft-fg);
+}
+
 .chainGroup,
 .chainFull {
   font-size: 0.76rem;
