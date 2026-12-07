@@ -664,6 +664,7 @@ export default function ConnectionTable({
       {detailConn ? (
         <ConnectionDetailModal
           conn={detailConn}
+          isClosed={isClosed}
           switchableGroups={switchableGroups}
           onSelectProxyGroup={(groupName) => {
             setDetailId(null);

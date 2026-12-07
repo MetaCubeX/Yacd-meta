@@ -505,6 +505,7 @@ export function formatConnectionDataItem(
       start: now - prev.startTime,
       downloadSpeedCurr: download - prev.download,
       uploadSpeedCurr: upload - prev.upload,
+      raw: item,
     };
   }
 
@@ -518,6 +519,7 @@ export function formatConnectionDataItem(
     sourceIP,
     sourcePort,
     process,
+    processPath,
     sniffHost,
   } = metadata;
   const host2 = host || destinationIP;
@@ -525,6 +527,7 @@ export function formatConnectionDataItem(
   const chainList = Array.isArray(chains) ? chains : [];
   const chainNode = chainList[0] ?? '';
   const chainGroup = chainList.length > 1 ? chainList[chainList.length - 1] : '';
+  const processName = process ?? processPath?.replace(/^.*[/\\](.*)$/, '$1');
 
   return {
     id,
@@ -545,7 +548,8 @@ export function formatConnectionDataItem(
     source: `${sourceIP}:${sourcePort}`,
     downloadSpeedCurr: 0,
     uploadSpeedCurr: 0,
-    process: process || '-',
+    process: processName || '-',
     destinationIP: remoteDestination || destinationIP || host,
+    raw: item,
   };
 }

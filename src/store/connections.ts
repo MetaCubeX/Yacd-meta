@@ -1,5 +1,7 @@
 import { atom } from 'jotai';
 
+import type { ConnectionItem } from '~/api/connections';
+
 export type FormattedConn = {
   id: string;
   upload: number;
@@ -30,6 +32,8 @@ export type FormattedConn = {
   process?: string;
   downloadSpeedCurr: number;
   uploadSpeedCurr: number;
+  /** Unmodified connection object from the backend /connections payload */
+  raw: ConnectionItem;
 };
 
 // 当前活跃连接
