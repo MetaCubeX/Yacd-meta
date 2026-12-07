@@ -17,6 +17,7 @@ export const CHART_WINDOW = 60;
 
 export type ChartTheme = {
   isDark: boolean;
+  cardBgColor: string;
   textColor: string;
   gridColor: string;
   crosshairColor: string;
@@ -36,6 +37,8 @@ function readChartTheme(): ChartTheme {
 
   return {
     isDark,
+    cardBgColor:
+      rootStyle.getPropertyValue('--color-bg-card').trim() || (isDark ? '#1e1e1e' : '#ffffff'),
     textColor:
       rootStyle.getPropertyValue('--color-text-secondary').trim() ||
       (isDark ? '#9ca3af' : '#64748b'),

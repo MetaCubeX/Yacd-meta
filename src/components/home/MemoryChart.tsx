@@ -1,13 +1,10 @@
 import {
-  AreaSeries,
   ColorType,
   createChart,
   CrosshairMode,
   type IChartApi,
   type IPriceLine,
-  type ISeriesApi,
   LineStyle,
-  LineType,
   type MouseEventParams,
   PriceScaleMode,
   type Time,
@@ -18,6 +15,7 @@ import * as React from 'react';
 import type { MemoryStream } from '~/api/memory';
 import { chartStyles } from '~/misc/chart';
 import prettyBytes from '~/misc/pretty-bytes';
+import { addCurvedAreaSeries, type CurvedAreaSeriesApi } from '~/modules/home/curved-area-series';
 import { CHART_WINDOW, useChartTheme } from '~/modules/home/hooks';
 import { createSmoothScroller, SMOOTH_OVERSCAN } from '~/modules/home/smooth-scroll';
 import { buildPaddedSeries, withAlpha } from '~/modules/home/utils';
@@ -65,7 +63,7 @@ const memoryPriceFormat = {
 export default function MemoryChart({ stream, peak, styleIndex, onHover }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
   const chartRef = useRef<IChartApi | null>(null);
-  const seriesRef = useRef<ISeriesApi<'Area'> | null>(null);
+  const seriesRef = useRef<CurvedAreaSeriesApi | null>(null);
   const peakLineRef = useRef<IPriceLine | null>(null);
 
   const theme = useChartTheme();
@@ -131,17 +129,17 @@ export default function MemoryChart({ stream, peak, styleIndex, onHover }: Props
       handleScale: false,
     });
 
-    const series = chart.addSeries(AreaSeries, {
+    const series = addCurvedAreaSeries(chart, {
       lineColor: initialStyle.inuse.borderColor,
       topColor: withAlpha(initialStyle.inuse.borderColor, 0.3),
       bottomColor: withAlpha(initialStyle.inuse.borderColor, 0.02),
       lineWidth: 2,
-      lineType: LineType.Curved,
       priceLineVisible: false,
       lastValueVisible: false,
       crosshairMarkerVisible: true,
       crosshairMarkerRadius: 3.5,
       crosshairMarkerBorderWidth: 2,
+      crosshairMarkerBorderColor: initialTheme.cardBgColor,
       priceFormat: memoryPriceFormat,
       autoscaleInfoProvider,
     });
@@ -178,7 +176,7 @@ export default function MemoryChart({ stream, peak, styleIndex, onHover }: Props
       lastPlottedTime = recent.length > 0 ? recent[recent.length - 1].time : 0;
 
       if (plottedCount > 0) {
-        scroller.sync(plottedCount - 1, recent.length);
+        scroller.sync(plottedCount - 1);
       }
     };
 
@@ -226,7 +224,7 @@ export default function MemoryChart({ stream, peak, styleIndex, onHover }: Props
       series.update(sample.inuse > 0 ? { time: t, value: sample.inuse } : { time: t });
       lastPlottedTime = sample.time;
       plottedCount += 1;
-      scroller.onBarAppended(plottedCount - 1, stream.samples.length);
+      scroller.onBarAppended(plottedCount - 1);
 
       if (plottedCount > CHART_WINDOW + COMPACT_MARGIN) {
         loadRecentSamples();
@@ -254,6 +252,9 @@ export default function MemoryChart({ stream, peak, styleIndex, onHover }: Props
       crosshair: {
         vertLine: { color: theme.crosshairColor },
       },
+    });
+    seriesRef.current?.applyOptions({
+      crosshairMarkerBorderColor: theme.cardBgColor,
     });
   }, [theme]);
 

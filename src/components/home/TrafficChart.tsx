@@ -1,12 +1,9 @@
 import {
-  AreaSeries,
   ColorType,
   createChart,
   CrosshairMode,
   type IChartApi,
-  type ISeriesApi,
   LineStyle,
-  LineType,
   type MouseEventParams,
   PriceScaleMode,
   type Time,
@@ -16,6 +13,7 @@ import * as React from 'react';
 
 import type { TrafficStream } from '~/api/traffic';
 import { chartStyles } from '~/misc/chart';
+import { addCurvedAreaSeries, type CurvedAreaSeriesApi } from '~/modules/home/curved-area-series';
 import { CHART_WINDOW, useChartTheme } from '~/modules/home/hooks';
 import {
   createSmoothScroller,
@@ -58,7 +56,7 @@ const AXIS_MIN_WIDTH = 64;
 
 function readNumericValue(
   seriesData: MouseEventParams<Time>['seriesData'],
-  series: ISeriesApi<'Area'>,
+  series: CurvedAreaSeriesApi,
 ): number | null {
   const item = seriesData.get(series);
   if (!item || !('value' in item) || typeof item.value !== 'number') return null;
@@ -87,8 +85,8 @@ const trafficPriceFormat = {
 export default function TrafficChart({ stream, styleIndex, onHover, onFollowChange, ref }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
   const chartRef = useRef<IChartApi | null>(null);
-  const downSeriesRef = useRef<ISeriesApi<'Area'> | null>(null);
-  const upSeriesRef = useRef<ISeriesApi<'Area'> | null>(null);
+  const downSeriesRef = useRef<CurvedAreaSeriesApi | null>(null);
+  const upSeriesRef = useRef<CurvedAreaSeriesApi | null>(null);
   const scrollerRef = useRef<SmoothScroller | null>(null);
 
   const theme = useChartTheme();
@@ -168,7 +166,9 @@ export default function TrafficChart({ stream, styleIndex, onHover, onFollowChan
         allowBoldLabels: false,
         shiftVisibleRangeOnNewBar: false,
         fixLeftEdge: true,
-        fixRightEdge: true,
+        // Keep false so Lightweight Charts does not set needAlignCoordinate on the newest tick
+        // label and pin/jitter it against the right edge; smooth-scroll clamps dragging instead.
+        fixRightEdge: false,
         lockVisibleTimeRangeOnResize: true,
         rightOffset: 0,
         tickMarkFormatter: (time: Time) => (typeof time === 'number' ? formatClockTime(time) : ''),
@@ -202,34 +202,34 @@ export default function TrafficChart({ stream, styleIndex, onHover, onFollowChan
       },
     });
 
-    const downSeries = chart.addSeries(AreaSeries, {
+    const downSeries = addCurvedAreaSeries(chart, {
       priceScaleId: 'left',
       lineColor: downColor,
       topColor: withAlpha(downColor, 0.28),
       bottomColor: withAlpha(downColor, 0.02),
       lineWidth: 2,
-      lineType: LineType.Curved,
       priceLineVisible: false,
       lastValueVisible: false,
       crosshairMarkerVisible: true,
       crosshairMarkerRadius: 4,
       crosshairMarkerBorderWidth: 2,
+      crosshairMarkerBorderColor: initialTheme.cardBgColor,
       priceFormat: trafficPriceFormat,
       autoscaleInfoProvider,
     });
 
-    const upSeries = chart.addSeries(AreaSeries, {
+    const upSeries = addCurvedAreaSeries(chart, {
       priceScaleId: 'right',
       lineColor: upColor,
       topColor: withAlpha(upColor, 0.24),
       bottomColor: withAlpha(upColor, 0.01),
       lineWidth: 2,
-      lineType: LineType.Curved,
       priceLineVisible: false,
       lastValueVisible: false,
       crosshairMarkerVisible: true,
       crosshairMarkerRadius: 4,
       crosshairMarkerBorderWidth: 2,
+      crosshairMarkerBorderColor: initialTheme.cardBgColor,
       priceFormat: trafficPriceFormat,
       autoscaleInfoProvider,
     });
@@ -260,7 +260,7 @@ export default function TrafficChart({ stream, styleIndex, onHover, onFollowChan
         stream.samples.length > 0 ? stream.samples[stream.samples.length - 1].time : 0;
 
       if (plottedCount > 0) {
-        scroller.sync(plottedCount - 1, stream.samples.length);
+        scroller.sync(plottedCount - 1);
       }
     };
 
@@ -316,7 +316,7 @@ export default function TrafficChart({ stream, styleIndex, onHover, onFollowChan
       upSeries.update({ time: t, value: bytesToLogScale(sample.up) });
       lastPlottedTime = sample.time;
       plottedCount += 1;
-      scroller.onBarAppended(plottedCount - 1, stream.samples.length);
+      scroller.onBarAppended(plottedCount - 1);
 
       // 长时间停留时定期裁掉超出缓冲上限的旧点，仅在跟随实时时执行以免打断历史浏览
       if (scroller.isFollowing() && plottedCount > stream.size + COMPACT_MARGIN) {
@@ -368,11 +368,13 @@ export default function TrafficChart({ stream, styleIndex, onHover, onFollowChan
       lineColor: downColor,
       topColor: withAlpha(downColor, 0.28),
       bottomColor: withAlpha(downColor, 0.02),
+      crosshairMarkerBorderColor: theme.cardBgColor,
     });
     upSeriesRef.current?.applyOptions({
       lineColor: upColor,
       topColor: withAlpha(upColor, 0.24),
       bottomColor: withAlpha(upColor, 0.01),
+      crosshairMarkerBorderColor: theme.cardBgColor,
     });
   }, [theme, style]);
 
