@@ -1,5 +1,27 @@
 # Changelog
 
+## [0.9.0](https://github.com/MetaCubeX/Yacd-meta/compare/v0.8.0...v0.9.0) (2026-12-07)
+
+
+### Features
+
+* **connections:** add floating proxy group switcher overlay ([228e8f3](https://github.com/MetaCubeX/Yacd-meta/commit/228e8f33f4ebd0a5364cdf83dc34381c8cb59505))
+* **connections:** filter connections by column values from the table header ([4b98a45](https://github.com/MetaCubeX/Yacd-meta/commit/4b98a457d4a7bb318dde19a21609981f1a41b210))
+* **connections:** refine connection detail modal and add raw JSON view ([c626816](https://github.com/MetaCubeX/Yacd-meta/commit/c626816b50d505412e642e656dd9261e7bf94ddf))
+* **home:** rebuild overview charts with lightweight-charts ([a62521f](https://github.com/MetaCubeX/Yacd-meta/commit/a62521f7c845e9aa028f6c7470eced5034acb330))
+* **proxies:** filter proxy groups by policy and node kind ([8e3d28b](https://github.com/MetaCubeX/Yacd-meta/commit/8e3d28b52702d1e0d47573e889ab089edd6f5316))
+
+
+### Bug Fixes
+
+* **home:** eliminate right-edge curve bending and scroll jitter in overview charts ([a7a92e5](https://github.com/MetaCubeX/Yacd-meta/commit/a7a92e53999db40c16b214b3c03767440d1cff75))
+* **ui:** keep search input in sync with the persisted filter text ([2f7bac0](https://github.com/MetaCubeX/Yacd-meta/commit/2f7bac07273230638219d02bd61d766c58a2da34))
+
+
+### Performance Improvements
+
+* **home:** pre-connect traffic and memory streams on startup ([4d4903e](https://github.com/MetaCubeX/Yacd-meta/commit/4d4903e130805e7a2cbd2052e04bcbacc1ef7194))
+
 ## [0.8.0](https://github.com/MetaCubeX/Yacd-meta/compare/v0.7.0...v0.8.0) (2026-11-16)
 
 
