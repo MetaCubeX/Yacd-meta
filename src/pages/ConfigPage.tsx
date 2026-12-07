@@ -1,15 +1,21 @@
+import { useAtomValue } from 'jotai';
+
 import Config from '~/components/config/Config';
-import { getClashAPIConfig, getSelectedChartStyleIndex, getTabTitle } from '~/store/app';
-import { getConfigs, getHaveFetched } from '~/store/configs';
-import { connect } from '~/store/StateProvider';
-import { State } from '~/store/types';
+import { useConfigsQuery } from '~/modules/config/hooks';
+import { clashAPIConfigAtom, selectedChartStyleIndexAtom, tabTitleAtom } from '~/store/app';
 
-const mapState = (state: State) => ({
-  configs: getConfigs(state),
-  haveFetchedConfig: getHaveFetched(state),
-  selectedChartStyleIndex: getSelectedChartStyleIndex(state),
-  apiConfig: getClashAPIConfig(state),
-  tabTitle: getTabTitle(state),
-});
+export default function ConfigPage() {
+  const apiConfig = useAtomValue(clashAPIConfigAtom);
+  const selectedChartStyleIndex = useAtomValue(selectedChartStyleIndexAtom);
+  const tabTitle = useAtomValue(tabTitleAtom);
+  const { data: configs } = useConfigsQuery(apiConfig);
 
-export default connect(mapState)(Config);
+  return (
+    <Config
+      configs={configs}
+      selectedChartStyleIndex={selectedChartStyleIndex}
+      apiConfig={apiConfig}
+      tabTitle={tabTitle}
+    />
+  );
+}

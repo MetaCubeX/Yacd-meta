@@ -1,21 +1,13 @@
-import * as React from 'react';
+import { useAtomValue } from 'jotai';
 
 import APIDiscovery from '~/components/backend/APIDiscovery';
 import { useBackendDiscovery } from '~/modules/backend/hooks';
 import BackendPage from '~/pages/BackendPage';
-import { getClashAPIConfig } from '~/store/app';
-import { connect } from '~/store/StateProvider';
-import type { DispatchFn, State } from '~/store/types';
-import type { ClashAPIConfig } from '~/types';
+import { clashAPIConfigAtom } from '~/store/app';
 
-type Props = {
-  dispatch: DispatchFn;
-  apiConfig: ClashAPIConfig;
-  isOpen: boolean;
-};
-
-function APIDiscoveryContainer({ dispatch, apiConfig, isOpen }: Props) {
-  const { closeAPIConfigModal } = useBackendDiscovery({ apiConfig, dispatch });
+export default function APIDiscoveryContainer() {
+  const apiConfig = useAtomValue(clashAPIConfigAtom);
+  const { isOpen, closeAPIConfigModal } = useBackendDiscovery(apiConfig);
 
   return (
     <APIDiscovery isOpen={isOpen} onRequestClose={closeAPIConfigModal}>
@@ -23,10 +15,3 @@ function APIDiscoveryContainer({ dispatch, apiConfig, isOpen }: Props) {
     </APIDiscovery>
   );
 }
-
-const mapState = (state: State) => ({
-  apiConfig: getClashAPIConfig(state),
-  isOpen: state.modals.apiConfig,
-});
-
-export default connect(mapState)(APIDiscoveryContainer);

@@ -14,7 +14,7 @@ import {
   useUpdateProviderItem,
 } from '~/modules/proxies/hooks';
 import { matchesFilter, ProxiesAppConfig } from '~/modules/proxies/utils';
-import { useStoreActions } from '~/store/StateProvider';
+import { updateCollapsibleIsOpen } from '~/store/app';
 import { DelayMapping, ProxiesMapping, SubscriptionInfo } from '~/store/types';
 import { ClashAPIConfig } from '~/types';
 
@@ -71,13 +71,9 @@ export const ProxyProvider = memo(function ProxyProvider({
   const [healthcheck, isHealthcheckLoading] = useHealthcheckProvider(apiConfig, appConfig);
   const healthcheckProvider = useCallback(() => healthcheck(name), [healthcheck, name]);
 
-  const {
-    app: { updateCollapsibleIsOpen },
-  } = useStoreActions();
-
   const onToggle = useCallback(
     (next: boolean) => updateCollapsibleIsOpen('proxyProvider', name, next),
-    [updateCollapsibleIsOpen, name],
+    [name],
   );
   const [effectiveIsOpen, toggle] = useFilterAwareCollapse({ isOpen, nameMatched, onToggle });
 

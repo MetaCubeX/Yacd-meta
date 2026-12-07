@@ -1,19 +1,14 @@
-import { DispatchFn, StateModals } from './types';
+import { atom, getDefaultStore } from 'jotai';
 
-export function openModal(modalName: keyof StateModals) {
-  return (dispatch: DispatchFn) => {
-    dispatch(`openModal:${modalName}`, (s) => {
-      s.modals[modalName] = true;
-    });
-  };
+export const apiConfigModalOpenAtom = atom(false);
+
+// Use the default store so non-component code (such as queryFn failure handlers) can open the modal.
+const store = getDefaultStore();
+
+export function openAPIConfigModal() {
+  store.set(apiConfigModalOpenAtom, true);
 }
 
-export function closeModal(modalName: keyof StateModals) {
-  return (dispatch: DispatchFn) => {
-    dispatch(`closeModal:${modalName}`, (s) => {
-      s.modals[modalName] = false;
-    });
-  };
+export function closeAPIConfigModal() {
+  store.set(apiConfigModalOpenAtom, false);
 }
-
-export const initialState = { apiConfig: false };

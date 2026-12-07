@@ -1,155 +1,13 @@
-import {
-  DispatchFn,
-  GetStateFn,
-  State,
-  StateApp,
-  TabTitleConfig,
-  TITLE_SEGMENT_KINDS,
-} from '~/store/types';
+import { atom, getDefaultStore } from 'jotai';
+import { selectAtom } from 'jotai/utils';
+
+import { DEFAULT_LATENCY_TEST_URL, PROVIDER_HEALTHCHECK_TIMEOUT } from '~/misc/constants';
+import { loadState, saveState } from '~/misc/storage';
+import { trimTrailingSlash } from '~/misc/utils';
+import { StateApp, TabTitleConfig, TITLE_SEGMENT_KINDS } from '~/store/types';
 import type { ClashAPIConfig } from '~/types';
 
-import { DEFAULT_LATENCY_TEST_URL, PROVIDER_HEALTHCHECK_TIMEOUT } from '../misc/constants';
-import { loadState, saveState } from '../misc/storage';
-import { debounce, trimTrailingSlash } from '../misc/utils';
-
-export const getClashAPIConfig = (s: State) => {
-  const idx = s.app.selectedClashAPIConfigIndex;
-  return s.app.clashAPIConfigs[idx];
-};
-export const getSelectedClashAPIConfigIndex = (s: State) => s.app.selectedClashAPIConfigIndex;
-export const getClashAPIConfigs = (s: State) => s.app.clashAPIConfigs;
-export const getTheme = (s: State) => s.app.theme;
-export const getSelectedChartStyleIndex = (s: State) => s.app.selectedChartStyleIndex;
-export const getLatencyTestUrl = (s: State) => s.app.latencyTestUrl;
-export const getLatencyTestTimeout = (s: State) => s.app.latencyTestTimeout;
-export const getLatencyTestExpectedStatus = (s: State) => s.app.latencyTestExpectedStatus;
-export const getPreferBackendLatencyTestUrl = (s: State) => s.app.preferBackendLatencyTestUrl;
-export const getProviderHealthcheckTimeout = (s: State) => s.app.providerHealthcheckTimeout;
-export const getCollapsibleIsOpen = (s: State) => s.app.collapsibleIsOpen;
-export const getProxySortBy = (s: State) => s.app.proxySortBy;
-export const getHideUnavailableProxies = (s: State) => s.app.hideUnavailableProxies;
-export const getAutoCloseOldConns = (s: State) => s.app.autoCloseOldConns;
-export const getLogStreamingPaused = (s: State) => s.app.logStreamingPaused;
-export const getProxiesLayout = (s: State) => s.app.proxiesLayout;
-export const getProxyGroupByProvider = (s: State) => s.app.proxyGroupByProvider;
-export const getTabTitle = (s: State) => s.app.tabTitle;
-
-const saveStateDebounced = debounce(saveState, 600);
-
-function findClashAPIConfigIndex(getState: GetStateFn, { baseURL, secret }: ClashAPIConfig) {
-  const arr = getClashAPIConfigs(getState());
-  for (let i = 0; i < arr.length; i++) {
-    const x = arr[i];
-    if (x.baseURL === baseURL && x.secret === secret) return i;
-  }
-}
-
-export function addClashAPIConfig({ baseURL, secret }: ClashAPIConfig) {
-  return async (dispatch: DispatchFn, getState: GetStateFn) => {
-    const idx = findClashAPIConfigIndex(getState, { baseURL, secret });
-    // already exists
-    if (idx !== undefined) return;
-
-    const clashAPIConfig = { baseURL, secret, addedAt: Date.now() };
-    dispatch('addClashAPIConfig', (s) => {
-      s.app.clashAPIConfigs.push(clashAPIConfig);
-    });
-    // side effect
-    saveState(getState().app);
-  };
-}
-
-export function removeClashAPIConfig({ baseURL, secret }: ClashAPIConfig) {
-  return async (dispatch: DispatchFn, getState: GetStateFn) => {
-    const idx = findClashAPIConfigIndex(getState, { baseURL, secret });
-    if (idx === undefined) return;
-    dispatch('removeClashAPIConfig', (s) => {
-      s.app.clashAPIConfigs.splice(idx, 1);
-      // 删掉的是选中项前面的条目时，选中项会左移一位，索引得跟着挪
-      if (s.app.selectedClashAPIConfigIndex > idx) {
-        s.app.selectedClashAPIConfigIndex -= 1;
-      }
-    });
-    // side effect
-    saveState(getState().app);
-  };
-}
-
-/**
- * 选中一条后端并整页 reload。nextHash 给出时 reload 落到这个路由，不给就留在当前路由。
- */
-export function selectClashAPIConfig({ baseURL, secret }: ClashAPIConfig, nextHash?: string) {
-  return async (dispatch: DispatchFn, getState: GetStateFn) => {
-    const idx = findClashAPIConfigIndex(getState, { baseURL, secret });
-    if (idx === undefined) return;
-    const curr = getSelectedClashAPIConfigIndex(getState());
-    if (curr !== idx) {
-      dispatch('selectClashAPIConfig', (s) => {
-        s.app.selectedClashAPIConfigIndex = idx;
-      });
-    }
-    // side effect
-    saveState(getState().app);
-
-    // manual clean up is too complex
-    // we just reload the app
-    try {
-      // replaceState 不触发 popstate，路由不会在 reload 前先渲染一次目标页
-      if (nextHash) window.history.replaceState(null, '', nextHash);
-      window.location.reload();
-    } catch (err) {
-      // ignore
-    }
-  };
-}
-
-/**
- * 就地修改一条已保存的后端。改的是当前选中的那条时整页 reload —— 和
- * selectClashAPIConfig 同理由：地址或密钥变了，在途的请求和 WebSocket
- * 还连着旧后端，手动清理这些状态太复杂。
- */
-export function updateClashAPIConfig(prev: ClashAPIConfig, next: ClashAPIConfig) {
-  return async (dispatch: DispatchFn, getState: GetStateFn) => {
-    const idx = findClashAPIConfigIndex(getState, prev);
-    if (idx === undefined) return;
-
-    const wasSelected = getSelectedClashAPIConfigIndex(getState()) === idx;
-    const duplicateIdx = findClashAPIConfigIndex(getState, next);
-
-    if (duplicateIdx !== undefined) {
-      // 改回了原样，什么都不用做
-      if (duplicateIdx === idx) return;
-      // 改成了另一条已存在的配置，去重：删掉正在编辑的这条，选中留下的那条
-      dispatch('mergeClashAPIConfig', (s) => {
-        s.app.clashAPIConfigs.splice(idx, 1);
-        const survivor = duplicateIdx > idx ? duplicateIdx - 1 : duplicateIdx;
-        if (wasSelected) {
-          s.app.selectedClashAPIConfigIndex = survivor;
-        } else if (s.app.selectedClashAPIConfigIndex > idx) {
-          s.app.selectedClashAPIConfigIndex -= 1;
-        }
-      });
-    } else {
-      dispatch('appUpdateClashAPIConfig', (s) => {
-        s.app.clashAPIConfigs[idx] = {
-          baseURL: next.baseURL,
-          secret: next.secret,
-          addedAt: s.app.clashAPIConfigs[idx].addedAt,
-        };
-      });
-    }
-
-    // side effect
-    saveState(getState().app);
-
-    if (!wasSelected) return;
-    try {
-      window.location.reload();
-    } catch (err) {
-      // ignore
-    }
-  };
-}
+const store = getDefaultStore();
 
 const rootEl = document.documentElement;
 type ThemeType = 'dark' | 'light' | 'auto';
@@ -164,69 +22,12 @@ function setTheme(theme: ThemeType = 'light') {
   }
 }
 
-export function switchTheme(nextTheme = 'auto') {
-  return (dispatch: DispatchFn, getState: GetStateFn) => {
-    const currentTheme = getTheme(getState());
-    if (currentTheme === nextTheme) return;
-    // side effect
-    setTheme(nextTheme as ThemeType);
-    dispatch('storeSwitchTheme', (s) => {
-      s.app.theme = nextTheme;
-    });
-    // side effect
-    saveState(getState().app);
-  };
-}
-
-export function selectChartStyleIndex(selectedChartStyleIndex: number | string) {
-  return (dispatch: DispatchFn, getState: GetStateFn) => {
-    dispatch('appSelectChartStyleIndex', (s) => {
-      s.app.selectedChartStyleIndex = Number(selectedChartStyleIndex);
-    });
-    // side effect
-    saveState(getState().app);
-  };
-}
-
-export function updateAppConfig<K extends keyof StateApp>(name: K, value: StateApp[K]) {
-  return (dispatch: DispatchFn, getState: GetStateFn) => {
-    dispatch('appUpdateAppConfig', (s) => {
-      s.app[name] = value;
-    });
-    // side effect
-    saveState(getState().app);
-  };
-}
-
-export function updateCollapsibleIsOpen(prefix: string, name: string, v: boolean) {
-  return (dispatch: DispatchFn, getState: GetStateFn) => {
-    dispatch('updateCollapsibleIsOpen', (s: State) => {
-      s.app.collapsibleIsOpen[`${prefix}:${name}`] = v;
-    });
-    // side effect
-    saveStateDebounced(getState().app);
-  };
-}
-
-/** 一次性展开/收起同一前缀下的多个分组（代理页的「全部收起 / 全部展开」） */
-export function updateCollapsibleIsOpenBulk(prefix: string, names: string[], v: boolean) {
-  return (dispatch: DispatchFn, getState: GetStateFn) => {
-    dispatch('updateCollapsibleIsOpenBulk', (s: State) => {
-      for (const name of names) {
-        s.app.collapsibleIsOpen[`${prefix}:${name}`] = v;
-      }
-    });
-    // side effect
-    saveStateDebounced(getState().app);
-  };
-}
-
 const defaultClashAPIConfig = {
   baseURL: document.getElementById('app')?.getAttribute('data-base-url') ?? 'http://127.0.0.1:9090',
   secret: '',
   addedAt: 0,
 };
-// type Theme = 'light' | 'dark';
+
 const defaultState: StateApp = {
   selectedClashAPIConfigIndex: 0,
   clashAPIConfigs: [defaultClashAPIConfig],
@@ -239,7 +40,6 @@ const defaultState: StateApp = {
   selectedChartStyleIndex: 0,
   theme: 'auto',
 
-  // type { [string]: boolean }
   collapsibleIsOpen: {},
   // how proxies are sorted in a group or provider
   proxySortBy: 'Natural',
@@ -302,7 +102,7 @@ function consumeBackendQueryString() {
     const url = new URL(window.location.href);
     for (const key of backendQueryKeys) url.searchParams.delete(key);
     window.history.replaceState(null, '', url.href);
-  } catch (err) {
+  } catch {
     // ignore
   }
 }
@@ -317,7 +117,7 @@ function applyBackendQueryString(s: StateApp, query: Record<string, string>, isF
   let url: URL;
   try {
     url = new URL(curr.baseURL);
-  } catch (err) {
+  } catch {
     url = new URL(defaultClashAPIConfig.baseURL);
   }
 
@@ -356,9 +156,13 @@ function applyBackendQueryString(s: StateApp, query: Record<string, string>, isF
   consumeBackendQueryString();
 }
 
-export function initialState() {
+function createInitialAppState(): StateApp {
   const persisted = loadState();
-  const s: StateApp = { ...defaultState, ...persisted };
+  const s: StateApp = {
+    ...defaultState,
+    ...persisted,
+    clashAPIConfigs: [...(persisted?.clashAPIConfigs ?? defaultState.clashAPIConfigs)],
+  };
   if (!isTabTitleConfig(s.tabTitle)) s.tabTitle = defaultState.tabTitle;
   const query = parseConfigQueryString();
 
@@ -375,4 +179,215 @@ export function initialState() {
   // set initial theme
   setTheme(s.theme as ThemeType);
   return s;
+}
+
+const appStateAtom = atom<StateApp>(createInitialAppState());
+
+export const clashAPIConfigsAtom = atom((get) => get(appStateAtom).clashAPIConfigs);
+export const selectedClashAPIConfigIndexAtom = atom(
+  (get) => get(appStateAtom).selectedClashAPIConfigIndex,
+);
+export const clashAPIConfigAtom = atom((get) => {
+  const app = get(appStateAtom);
+  return app.clashAPIConfigs[app.selectedClashAPIConfigIndex];
+});
+export const themeAtom = atom((get) => get(appStateAtom).theme);
+export const selectedChartStyleIndexAtom = atom((get) => get(appStateAtom).selectedChartStyleIndex);
+export const collapsibleIsOpenAtom = atom((get) => get(appStateAtom).collapsibleIsOpen);
+export const logStreamingPausedAtom = atom((get) => get(appStateAtom).logStreamingPaused);
+export const tabTitleAtom = atom((get) => get(appStateAtom).tabTitle);
+
+function pickProxiesAppConfig(s: StateApp) {
+  return {
+    proxySortBy: s.proxySortBy,
+    hideUnavailableProxies: s.hideUnavailableProxies,
+    autoCloseOldConns: s.autoCloseOldConns,
+    proxiesLayout: s.proxiesLayout,
+    proxyGroupByProvider: s.proxyGroupByProvider,
+    latencyTestUrl: s.latencyTestUrl,
+    latencyTestTimeout: s.latencyTestTimeout,
+    latencyTestExpectedStatus: s.latencyTestExpectedStatus,
+    preferBackendLatencyTestUrl: s.preferBackendLatencyTestUrl,
+    providerHealthcheckTimeout: s.providerHealthcheckTimeout,
+  };
+}
+
+function shallowEqualRecord<T extends Record<string, unknown>>(a: T, b: T): boolean {
+  for (const key in a) {
+    if (!Object.is(a[key], b[key])) return false;
+  }
+  return true;
+}
+
+export const proxiesAppConfigAtom = selectAtom(
+  appStateAtom,
+  pickProxiesAppConfig,
+  shallowEqualRecord,
+);
+
+function findClashAPIConfigIndex(s: StateApp, { baseURL, secret }: ClashAPIConfig) {
+  const arr = s.clashAPIConfigs;
+  for (let i = 0; i < arr.length; i++) {
+    const x = arr[i];
+    if (x.baseURL === baseURL && x.secret === secret) return i;
+  }
+}
+
+const SAVE_DEBOUNCE_MS = 600;
+let saveTimer: ReturnType<typeof setTimeout> | null = null;
+
+function persistAppState(state: StateApp, debounced: boolean) {
+  if (saveTimer !== null) {
+    clearTimeout(saveTimer);
+    saveTimer = null;
+  }
+  if (debounced) {
+    saveTimer = setTimeout(() => {
+      saveTimer = null;
+      saveState(store.get(appStateAtom));
+    }, SAVE_DEBOUNCE_MS);
+  } else {
+    saveState(state);
+  }
+}
+
+function commitAppState(updater: (prev: StateApp) => StateApp, debounced = false) {
+  const prev = store.get(appStateAtom);
+  const next = updater(prev);
+  if (next === prev) return next;
+  store.set(appStateAtom, next);
+  persistAppState(next, debounced);
+  return next;
+}
+
+export function addClashAPIConfig({ baseURL, secret }: ClashAPIConfig) {
+  commitAppState((prev) => {
+    if (findClashAPIConfigIndex(prev, { baseURL, secret }) !== undefined) return prev;
+    return {
+      ...prev,
+      clashAPIConfigs: [...prev.clashAPIConfigs, { baseURL, secret, addedAt: Date.now() }],
+    };
+  });
+}
+
+export function removeClashAPIConfig({ baseURL, secret }: ClashAPIConfig) {
+  commitAppState((prev) => {
+    const idx = findClashAPIConfigIndex(prev, { baseURL, secret });
+    if (idx === undefined) return prev;
+    const clashAPIConfigs = prev.clashAPIConfigs.filter((_, i) => i !== idx);
+    // 删掉的是选中项前面的条目时，选中项会左移一位，索引得跟着挪
+    const selectedClashAPIConfigIndex =
+      prev.selectedClashAPIConfigIndex > idx
+        ? prev.selectedClashAPIConfigIndex - 1
+        : prev.selectedClashAPIConfigIndex;
+    return { ...prev, clashAPIConfigs, selectedClashAPIConfigIndex };
+  });
+}
+
+/**
+ * 选中一条后端并整页 reload。nextHash 给出时 reload 落到这个路由，不给就留在当前路由。
+ */
+export function selectClashAPIConfig({ baseURL, secret }: ClashAPIConfig, nextHash?: string) {
+  const prev = store.get(appStateAtom);
+  const idx = findClashAPIConfigIndex(prev, { baseURL, secret });
+  if (idx === undefined) return;
+
+  if (prev.selectedClashAPIConfigIndex !== idx) {
+    commitAppState((s) => ({ ...s, selectedClashAPIConfigIndex: idx }));
+  } else {
+    persistAppState(prev, false);
+  }
+
+  // manual clean up is too complex
+  // we just reload the app
+  try {
+    // replaceState 不触发 popstate，路由不会在 reload 前先渲染一次目标页
+    if (nextHash) window.history.replaceState(null, '', nextHash);
+    window.location.reload();
+  } catch {
+    // ignore
+  }
+}
+
+/**
+ * 就地修改一条已保存的后端。改的是当前选中的那条时整页 reload，理由同
+ * selectClashAPIConfig：地址或密钥变了，在途的请求和 WebSocket 还连着旧后端，
+ * 手动清理这些状态太复杂。
+ */
+export function updateClashAPIConfig(prevConfig: ClashAPIConfig, nextConfig: ClashAPIConfig) {
+  const prev = store.get(appStateAtom);
+  const idx = findClashAPIConfigIndex(prev, prevConfig);
+  if (idx === undefined) return;
+
+  const wasSelected = prev.selectedClashAPIConfigIndex === idx;
+  const duplicateIdx = findClashAPIConfigIndex(prev, nextConfig);
+
+  if (duplicateIdx === idx) return;
+
+  commitAppState((s) => {
+    if (duplicateIdx !== undefined) {
+      // 改成了另一条已存在的配置，去重：删掉正在编辑的这条，选中留下的那条
+      const clashAPIConfigs = s.clashAPIConfigs.filter((_, i) => i !== idx);
+      const survivor = duplicateIdx > idx ? duplicateIdx - 1 : duplicateIdx;
+      const selectedClashAPIConfigIndex = wasSelected
+        ? survivor
+        : s.selectedClashAPIConfigIndex > idx
+          ? s.selectedClashAPIConfigIndex - 1
+          : s.selectedClashAPIConfigIndex;
+      return { ...s, clashAPIConfigs, selectedClashAPIConfigIndex };
+    }
+
+    const clashAPIConfigs = s.clashAPIConfigs.map((item, i) =>
+      i === idx
+        ? { baseURL: nextConfig.baseURL, secret: nextConfig.secret, addedAt: item.addedAt }
+        : item,
+    );
+    return { ...s, clashAPIConfigs };
+  });
+
+  if (!wasSelected) return;
+  try {
+    window.location.reload();
+  } catch {
+    // ignore
+  }
+}
+
+export function switchTheme(nextTheme = 'auto') {
+  const currentTheme = store.get(appStateAtom).theme;
+  if (currentTheme === nextTheme) return;
+  setTheme(nextTheme as ThemeType);
+  commitAppState((prev) => ({ ...prev, theme: nextTheme }));
+}
+
+export function selectChartStyleIndex(selectedChartStyleIndex: number | string) {
+  commitAppState((prev) => ({
+    ...prev,
+    selectedChartStyleIndex: Number(selectedChartStyleIndex),
+  }));
+}
+
+export function updateAppConfig<K extends keyof StateApp>(name: K, value: StateApp[K]) {
+  commitAppState((prev) => ({ ...prev, [name]: value }));
+}
+
+export function updateCollapsibleIsOpen(prefix: string, name: string, v: boolean) {
+  commitAppState(
+    (prev) => ({
+      ...prev,
+      collapsibleIsOpen: { ...prev.collapsibleIsOpen, [`${prefix}:${name}`]: v },
+    }),
+    true,
+  );
+}
+
+/** 一次性展开/收起同一前缀下的多个分组（代理页的「全部收起 / 全部展开」） */
+export function updateCollapsibleIsOpenBulk(prefix: string, names: string[], v: boolean) {
+  commitAppState((prev) => {
+    const collapsibleIsOpen = { ...prev.collapsibleIsOpen };
+    for (const name of names) {
+      collapsibleIsOpen[`${prefix}:${name}`] = v;
+    }
+    return { ...prev, collapsibleIsOpen };
+  }, true);
 }

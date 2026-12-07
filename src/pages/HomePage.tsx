@@ -1,11 +1,10 @@
+import { useAtomValue } from 'jotai';
+
 import Home from '~/components/home/Home';
-import { getClashAPIConfig, getSelectedChartStyleIndex } from '~/store/app';
-import { connect } from '~/store/StateProvider';
-import { State } from '~/store/types';
+import { clashAPIConfigAtom, selectedChartStyleIndexAtom } from '~/store/app';
 
-const mapState = (state: State) => ({
-  apiConfig: getClashAPIConfig(state),
-  selectedChartStyleIndex: getSelectedChartStyleIndex(state),
-});
-
-export default connect(mapState)(Home);
+export default function HomePage() {
+  const apiConfig = useAtomValue(clashAPIConfigAtom);
+  const selectedChartStyleIndex = useAtomValue(selectedChartStyleIndexAtom);
+  return <Home apiConfig={apiConfig} selectedChartStyleIndex={selectedChartStyleIndex} />;
+}

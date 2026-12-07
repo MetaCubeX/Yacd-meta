@@ -6,13 +6,13 @@ import * as connAPI from '~/api/connections';
 import * as proxiesAPI from '~/api/proxies';
 import i18n from '~/misc/i18n';
 import { readErrorMessage } from '~/misc/request-helper';
+import { updateCollapsibleIsOpenBulk } from '~/store/app';
 import {
   delayPatchesAtom,
   proxyFilterText,
   proxyGroupKindFilter,
   setDelayPatch,
 } from '~/store/proxies';
-import { useStoreActions } from '~/store/StateProvider';
 import { toast } from '~/store/toast';
 import { DelayMapping, FormattedProxyProvider, ProxiesMapping, ProxyItem } from '~/store/types';
 import { ClashAPIConfig } from '~/types';
@@ -723,10 +723,6 @@ export function useCollapseAll({
   names: string[];
   collapsibleIsOpen: Record<string, boolean>;
 }): [() => void, boolean] {
-  const {
-    app: { updateCollapsibleIsOpenBulk },
-  } = useStoreActions();
-
   const allCollapsed = useMemo(
     () => !names.some((name) => collapsibleIsOpen[`${prefix}:${name}`]),
     [names, collapsibleIsOpen, prefix],
@@ -734,7 +730,7 @@ export function useCollapseAll({
 
   const toggleAll = useCallback(() => {
     updateCollapsibleIsOpenBulk(prefix, names, allCollapsed);
-  }, [updateCollapsibleIsOpenBulk, prefix, names, allCollapsed]);
+  }, [prefix, names, allCollapsed]);
 
   return [toggleAll, allCollapsed];
 }

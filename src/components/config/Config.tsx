@@ -29,8 +29,8 @@ import {
   PORT_FIELDS,
   TUN_STACK_OPTIONS,
 } from '~/modules/config/utils';
-import { useStoreActions } from '~/store/StateProvider';
-import { ClashGeneralConfig, DispatchFn, TabTitleConfig } from '~/store/types';
+import { selectChartStyleIndex, updateAppConfig } from '~/store/app';
+import { ClashGeneralConfig, TabTitleConfig } from '~/store/types';
 import { ClashAPIConfig } from '~/types';
 
 import s0 from './Config.module.scss';
@@ -40,25 +40,21 @@ import { TabTitleSettings } from './TabTitleSettings';
 const YACD_REPO_URL = 'https://github.com/metacubex/yacd';
 
 type Props = {
-  dispatch: DispatchFn;
   configs: ClashGeneralConfig;
   selectedChartStyleIndex: number;
   apiConfig: ClashAPIConfig;
   tabTitle: TabTitleConfig;
 };
 
-/**
- * configs 在首次拉取前是 store 里的硬编码默认值（端口 7890 之类），
- * 先拿它渲染表单会闪出一组假数据，所以等 haveFetchedConfig 再换成真表单
- */
+/** 首次拉取到 /configs 前显示骨架屏，避免空状态闪烁 */
 export default function Config({
-  haveFetchedConfig,
+  configs,
   ...props
-}: Props & { haveFetchedConfig: boolean }) {
-  if (!haveFetchedConfig) return <ConfigSkeleton />;
+}: Omit<Props, 'configs'> & { configs: ClashGeneralConfig | undefined }) {
+  if (!configs) return <ConfigSkeleton />;
   return (
     <React.Suspense fallback={<ConfigSkeleton />}>
-      <ConfigContent {...props} />
+      <ConfigContent configs={configs} {...props} />
     </React.Suspense>
   );
 }
@@ -90,10 +86,9 @@ function ConfigSkeleton() {
   );
 }
 
-function ConfigContent({ dispatch, configs, selectedChartStyleIndex, apiConfig, tabTitle }: Props) {
+function ConfigContent({ configs, selectedChartStyleIndex, apiConfig, tabTitle }: Props) {
   const { t, i18n } = useTranslation();
 
-  const { selectChartStyleIndex, updateAppConfig } = useStoreActions();
   const {
     configState,
     openAPIConfigModal,
@@ -107,8 +102,6 @@ function ConfigContent({ dispatch, configs, selectedChartStyleIndex, apiConfig, 
   } = useConfigPage({
     apiConfig,
     configs,
-    dispatch,
-    updateAppConfig,
   });
   const coreMeta = CORE_META[version.core];
   // sing-box 的 clash API 只是子集：没有端口、TUN、内核/面板/GEO 升级和重启。

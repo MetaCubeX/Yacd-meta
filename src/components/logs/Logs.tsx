@@ -3,12 +3,10 @@ import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { ArrowDown } from '~/components/shared/FeatherIcons';
+import { useUpdateConfigsMutation } from '~/modules/config/hooks';
 import { useFilteredLogs, useLogsPage } from '~/modules/logs/hooks';
 import { LOG_TYPES } from '~/modules/logs/utils';
-import { updateConfigs } from '~/store/configs';
 import { clearLogsAtom, logsForDisplayAtom } from '~/store/logs';
-import { useStoreActions } from '~/store/StateProvider';
-import { DispatchFn } from '~/store/types';
 import { ClashAPIConfig, Log } from '~/types';
 
 import s from './Logs.module.scss';
@@ -28,29 +26,27 @@ const LogLine = React.memo(function LogLine({ time, payload, type }: Log) {
 });
 
 type Props = {
-  dispatch: DispatchFn;
   logLevel: string;
   apiConfig: ClashAPIConfig;
   logStreamingPaused: boolean;
 };
 
-export default function Logs({ dispatch, logLevel, apiConfig, logStreamingPaused }: Props) {
+export default function Logs({ logLevel, apiConfig, logStreamingPaused }: Props) {
   const { t } = useTranslation();
-  const actions = useStoreActions();
   const logs = useAtomValue(logsForDisplayAtom);
   const { toggleIsRefreshPaused, scrollRef, isAtBottom, scrollToBottom, onScroll } = useLogsPage({
     logLevel,
     apiConfig,
     logs,
     logStreamingPaused,
-    updateAppConfig: actions.app.updateAppConfig,
   });
 
   const visibleLogs = useFilteredLogs(logs);
+  const { mutate: updateConfigs } = useUpdateConfigsMutation(apiConfig);
 
   const setLogLevel = React.useCallback(
-    (level: string) => dispatch(updateConfigs(apiConfig, { 'log-level': level })),
-    [dispatch, apiConfig],
+    (level: string) => updateConfigs({ 'log-level': level }),
+    [updateConfigs],
   );
   const onClear = useSetAtom(clearLogsAtom);
 

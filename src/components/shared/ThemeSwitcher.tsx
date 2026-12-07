@@ -1,15 +1,15 @@
 import { domAnimation, LazyMotion, m } from 'framer-motion';
+import { useAtomValue } from 'jotai';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Tooltip } from '~/components/shared/Tooltip';
-import { getTheme, switchTheme } from '~/store/app';
-import { connect } from '~/store/StateProvider';
-import { DispatchFn, State } from '~/store/types';
+import { switchTheme, themeAtom } from '~/store/app';
 
 import s from './ThemeSwitcher.module.scss';
 
-export function ThemeSwitcherImpl({ theme, dispatch }: { theme: string; dispatch: DispatchFn }) {
+export function ThemeSwitcher() {
+  const theme = useAtomValue(themeAtom);
   const { t } = useTranslation();
 
   const themeIcon = React.useMemo(() => {
@@ -27,15 +27,15 @@ export function ThemeSwitcherImpl({ theme, dispatch }: { theme: string; dispatch
   }, [theme]);
 
   const onChange = React.useCallback(
-    (e: React.ChangeEvent<HTMLSelectElement>) => dispatch(switchTheme(e.target.value)),
-    [dispatch],
+    (e: React.ChangeEvent<HTMLSelectElement>) => switchTheme(e.target.value),
+    [],
   );
 
   return (
     <Tooltip label={t('switch_theme')} aria-label={'switch theme'}>
       <div className={s.themeSwitchContainer}>
         <span className={s.iconWrapper}>{themeIcon}</span>
-        <select onChange={onChange}>
+        <select value={theme} onChange={onChange}>
           <option value="auto">Auto</option>
           <option value="dark">Dark</option>
           <option value="light">Light</option>
@@ -131,6 +131,3 @@ function Auto() {
     </LazyMotion>
   );
 }
-
-const mapState = (s: State) => ({ theme: getTheme(s) });
-export const ThemeSwitcher = connect(mapState)(ThemeSwitcherImpl);

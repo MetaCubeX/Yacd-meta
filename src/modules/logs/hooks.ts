@@ -2,14 +2,13 @@ import { useAtom, useSetAtom } from 'jotai';
 import * as React from 'react';
 
 import { fetchLogs, reconnect as reconnectLogs, stop as stopLogs } from '~/api/logs';
+import { updateAppConfig } from '~/store/app';
 import { appendLogAtom, logFilterText } from '~/store/logs';
 import { ClashAPIConfig, Log } from '~/types';
 
 import { LOGS_SCROLL_BOTTOM_THRESHOLD } from './utils';
 
 const { useCallback, useEffect, useMemo, useRef, useState } = React;
-
-type UpdateAppConfigFn = (name: string, value: unknown) => void;
 
 /** 搜索词是防抖过的，过滤结果缓存住，免得每条新日志进来都重扫一遍 */
 export function useFilteredLogs(logs: Log[]) {
@@ -26,18 +25,16 @@ export function useLogsPage({
   apiConfig,
   logs,
   logStreamingPaused,
-  updateAppConfig,
 }: {
   logLevel: string;
   apiConfig: ClashAPIConfig;
   logs: Log[];
   logStreamingPaused: boolean;
-  updateAppConfig: UpdateAppConfigFn;
 }) {
   const toggleIsRefreshPaused = useCallback(() => {
     logStreamingPaused ? reconnectLogs({ ...apiConfig, logLevel }) : stopLogs();
     updateAppConfig('logStreamingPaused', !logStreamingPaused);
-  }, [apiConfig, logLevel, logStreamingPaused, updateAppConfig]);
+  }, [apiConfig, logLevel, logStreamingPaused]);
 
   // useSetAtom 返回的 setter 引用稳定，可以直接当 effect 依赖
   const appendLog = useSetAtom(appendLogAtom);

@@ -1,24 +1,12 @@
-import { useTabTitle } from '~/modules/title/hooks';
-import { getClashAPIConfig, getTabTitle } from '~/store/app';
-import { connect } from '~/store/StateProvider';
-import type { State, TabTitleConfig } from '~/store/types';
-import type { ClashAPIConfig } from '~/types';
+import { useAtomValue } from 'jotai';
 
-const mapState = (s: State) => ({
-  apiConfig: getClashAPIConfig(s),
-  tabTitle: getTabTitle(s),
-});
+import { useTabTitle } from '~/modules/title/hooks';
+import { clashAPIConfigAtom, tabTitleAtom } from '~/store/app';
 
 /** Head writes the document title from the tab title settings. */
-function HeadImpl({
-  apiConfig,
-  tabTitle,
-}: {
-  apiConfig: ClashAPIConfig;
-  tabTitle: TabTitleConfig;
-}) {
+export function Head() {
+  const apiConfig = useAtomValue(clashAPIConfigAtom);
+  const tabTitle = useAtomValue(tabTitleAtom);
   useTabTitle(apiConfig, tabTitle);
   return null;
 }
-
-export const Head = connect(mapState)(HeadImpl);

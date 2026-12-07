@@ -6,7 +6,7 @@ Pure frontend SPA dashboard for Clash / mihomo (Clash.Meta). Communicates direct
 
 - Framework and language: React 19, TypeScript 7 (Go rewrite; incompatible with ESLint / `typescript-eslint`), Vite 8, React Router 7 (`HashRouter`).
 - Styling and UI: Sass Modules + PostCSS, Radix UI, Lightweight Charts 5, react-window, dnd-kit, i18next.
-- State management: TanStack Query 5 + Jotai 3 (only path for new code). Legacy custom Immer Context store (`src/store/StateProvider.tsx`) remains for `app`, `modals`, and `configs` only.
+- State management: TanStack Query 5 (server state) + Jotai 3 (client state).
 - Package manager and toolchain: Bun (enforced via `packageManager`), oxlint, oxfmt.
 
 ## Build and Check Commands
@@ -31,7 +31,7 @@ bun format        # Format and sort imports (oxfmt src; bun format:check to veri
 - `src/modules/*` must not import from `src/components/*`.
 - Keep only feature subdirectories under `src/components/`; do not place loose `.tsx` files at its root.
 - Use the `~/*` path alias (mapped to `src/*`) for cross-directory imports, and `./` within the same directory.
-- Add all new server or client state via TanStack Query and Jotai. Do not add new slices to the legacy store.
+- Use TanStack Query for server state and Jotai for client state.
 - Switching or editing the active backend config clears in-flight requests and WebSockets via `window.location.reload()`. Preserve this behavior when modifying backend management logic.
 
 ## Idioms and Conventions

@@ -14,7 +14,7 @@ import {
   useTestProxyLatency,
 } from '~/modules/proxies/hooks';
 import { getProxyLatency, matchesFilter, ProxiesAppConfig } from '~/modules/proxies/utils';
-import { useStoreActions } from '~/store/StateProvider';
+import { updateCollapsibleIsOpen } from '~/store/app';
 import { DelayMapping, ProxiesMapping, ProxyItem } from '~/store/types';
 import { ClashAPIConfig } from '~/types';
 
@@ -88,13 +88,9 @@ export const ProxyGroup = memo(function ProxyGroup({
 
   const isSelectable = ['Selector', 'Fallback', 'URLTest'].includes(type);
 
-  const {
-    app: { updateCollapsibleIsOpen },
-  } = useStoreActions();
-
   const onToggle = useCallback(
     (next: boolean) => updateCollapsibleIsOpen('proxyGroup', name, next),
-    [updateCollapsibleIsOpen, name],
+    [name],
   );
   const [effectiveIsOpen, toggle] = useFilterAwareCollapse({ isOpen, nameMatched, onToggle });
 

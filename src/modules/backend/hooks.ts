@@ -1,9 +1,9 @@
 import { useQueries } from '@tanstack/react-query';
+import { useAtomValue } from 'jotai';
 import * as React from 'react';
 
-import { fetchConfigs } from '~/store/configs';
-import { closeModal } from '~/store/modals';
-import type { DispatchFn } from '~/store/types';
+import { useConfigsQuery } from '~/modules/config/hooks';
+import { apiConfigModalOpenAtom, closeAPIConfigModal } from '~/store/modals';
 import type { ClashAPIConfig } from '~/types';
 
 import {
@@ -212,22 +212,12 @@ export function useBackendReachability(
   });
 }
 
-export function useBackendDiscovery({
-  apiConfig,
-  dispatch,
-}: {
-  apiConfig: ClashAPIConfig;
-  dispatch: DispatchFn;
-}) {
-  const closeAPIConfigModal = useCallback(() => {
-    dispatch(closeModal('apiConfig'));
-  }, [dispatch]);
-
-  useEffect(() => {
-    dispatch(fetchConfigs(apiConfig));
-  }, [apiConfig, dispatch]);
+export function useBackendDiscovery(apiConfig: ClashAPIConfig) {
+  const isOpen = useAtomValue(apiConfigModalOpenAtom);
+  useConfigsQuery(apiConfig);
 
   return {
+    isOpen,
     closeAPIConfigModal,
   };
 }

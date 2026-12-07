@@ -1,13 +1,19 @@
+import { useAtomValue } from 'jotai';
+
 import Logs from '~/components/logs/Logs';
-import { getClashAPIConfig, getLogStreamingPaused } from '~/store/app';
-import { getLogLevel } from '~/store/configs';
-import { connect } from '~/store/StateProvider';
-import { State } from '~/store/types';
+import { useConfigsQuery } from '~/modules/config/hooks';
+import { clashAPIConfigAtom, logStreamingPausedAtom } from '~/store/app';
 
-const mapState = (state: State) => ({
-  logLevel: getLogLevel(state),
-  apiConfig: getClashAPIConfig(state),
-  logStreamingPaused: getLogStreamingPaused(state),
-});
+export default function LogsPage() {
+  const apiConfig = useAtomValue(clashAPIConfigAtom);
+  const logStreamingPaused = useAtomValue(logStreamingPausedAtom);
+  const { data: configs } = useConfigsQuery(apiConfig);
 
-export default connect(mapState)(Logs);
+  return (
+    <Logs
+      logLevel={configs?.['log-level'] ?? 'uninit'}
+      apiConfig={apiConfig}
+      logStreamingPaused={logStreamingPaused}
+    />
+  );
+}

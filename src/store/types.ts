@@ -132,31 +132,3 @@ export type ProxyProvider = {
 export type FormattedProxyProvider = Omit<ProxyProvider, 'proxies'> & {
   proxies: string[];
 };
-
-///// store.configs
-
-export type StateConfigs = {
-  configs: ClashGeneralConfig;
-  haveFetchedConfig: boolean;
-};
-
-///// store.modals
-
-export type StateModals = {
-  apiConfig: boolean;
-};
-
-//////
-
-export type State = {
-  app: StateApp;
-  configs: StateConfigs;
-  modals: StateModals;
-};
-
-export type GetStateFn = () => State;
-export interface DispatchFn {
-  (msg: string, change: (s: State) => void): void;
-  // thunk：原样返回 action 的返回值，异步 thunk 可以把结果交回调用方
-  <T>(action: (dispatch: DispatchFn, getState: GetStateFn) => T): T;
-}

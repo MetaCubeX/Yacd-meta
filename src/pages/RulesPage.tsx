@@ -1,10 +1,9 @@
+import { useAtomValue } from 'jotai';
+
 import Rules from '~/components/rules/Rules';
-import { getClashAPIConfig } from '~/store/app';
-import { connect } from '~/store/StateProvider';
-import { State } from '~/store/types';
+import { clashAPIConfigAtom } from '~/store/app';
 
-const mapState = (state: State) => ({
-  apiConfig: getClashAPIConfig(state),
-});
-
-export default connect(mapState)(Rules);
+export default function RulesPage() {
+  const apiConfig = useAtomValue(clashAPIConfigAtom);
+  return <Rules apiConfig={apiConfig} />;
+}

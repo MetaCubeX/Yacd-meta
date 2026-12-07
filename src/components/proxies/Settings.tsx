@@ -13,7 +13,7 @@ import {
   ProxySortKey,
   withCurrentTimeout,
 } from '~/modules/proxies/utils';
-import { useStoreActions } from '~/store/StateProvider';
+import { updateAppConfig } from '~/store/app';
 
 import s from './Settings.module.scss';
 
@@ -76,28 +76,22 @@ function ClearableInput({
 }
 
 export default function Settings({ appConfig }: Props) {
-  const {
-    app: { updateAppConfig },
-  } = useStoreActions();
   const { t } = useTranslation();
 
   const handleLatencyUrlChange = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => updateAppConfig('latencyTestUrl', e.target.value),
-    [updateAppConfig],
+    [],
   );
-  const handleLatencyUrlClear = useCallback(
-    () => updateAppConfig('latencyTestUrl', ''),
-    [updateAppConfig],
-  );
+  const handleLatencyUrlClear = useCallback(() => updateAppConfig('latencyTestUrl', ''), []);
 
   const handleExpectedStatusChange = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) =>
       updateAppConfig('latencyTestExpectedStatus', e.target.value.trim()),
-    [updateAppConfig],
+    [],
   );
   const handleExpectedStatusClear = useCallback(
     () => updateAppConfig('latencyTestExpectedStatus', ''),
-    [updateAppConfig],
+    [],
   );
 
   const secondsOptions = useCallback(
@@ -134,7 +128,7 @@ export default function Settings({ appConfig }: Props) {
   const handleSortChange = useCallback(
     (key: ProxySortKey) =>
       updateAppConfig('proxySortBy', nextProxySortBy(appConfig.proxySortBy, key)),
-    [appConfig.proxySortBy, updateAppConfig],
+    [appConfig.proxySortBy],
   );
 
   return (

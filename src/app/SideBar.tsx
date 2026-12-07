@@ -1,4 +1,5 @@
 import cx from 'clsx';
+import { useAtomValue } from 'jotai';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 import { FcAreaChart, FcDocument, FcGlobe, FcLink, FcRuler, FcSettings } from 'react-icons/fc';
@@ -10,23 +11,14 @@ import { ThemeSwitcher } from '~/components/shared/ThemeSwitcher';
 import { useSlidingIndicator } from '~/hooks/useSlidingIndicator';
 import { useVersionNoSuspense } from '~/hooks/useVersion';
 import {
-  getClashAPIConfig,
-  getClashAPIConfigs,
-  getSelectedClashAPIConfigIndex,
+  clashAPIConfigAtom,
+  clashAPIConfigsAtom,
   selectClashAPIConfig,
+  selectedClashAPIConfigIndexAtom,
 } from '~/store/app';
-import { connect } from '~/store/StateProvider';
-import type { ClashAPIConfigWithAddedAt, DispatchFn, State } from '~/store/types';
 import { ClashAPIConfig } from '~/types';
 
 import s from './SideBar.module.scss';
-
-type Props = {
-  apiConfig: ClashAPIConfig;
-  apiConfigs: ClashAPIConfigWithAddedAt[];
-  selectedClashAPIConfigIndex: number;
-  dispatch: DispatchFn;
-};
 
 const icons = {
   activity: FcAreaChart,
@@ -93,27 +85,21 @@ const pages: Array<Omit<SideBarRowProps, 'isActive'>> = [
   },
 ];
 
-const mapState = (s: State) => ({
-  apiConfig: getClashAPIConfig(s),
-  apiConfigs: getClashAPIConfigs(s),
-  selectedClashAPIConfigIndex: getSelectedClashAPIConfigIndex(s),
-});
-
-export default connect(mapState)(SideBar);
-
-function SideBar(props: Props) {
-  const { dispatch } = props;
+export default function SideBar() {
+  const apiConfig = useAtomValue(clashAPIConfigAtom);
+  const apiConfigs = useAtomValue(clashAPIConfigsAtom);
+  const selectedClashAPIConfigIndex = useAtomValue(selectedClashAPIConfigIndexAtom);
   const { t } = useTranslation();
   const location = useLocation();
   const { containerRef, indicatorRef } = useSlidingIndicator('[aria-current="page"]');
 
   // 不能 suspend：后端连不上时侧边栏是唯一能切到别的后端的地方
-  const version = useVersionNoSuspense(props.apiConfig);
+  const version = useVersionNoSuspense(apiConfig);
   // fetchVersion 失败时返回空对象而不是抛错，所以拿 version 字段判断连通
   const backendStatus = !version ? 'checking' : version.version ? 'connected' : 'unreachable';
   const onSelectBackend = React.useCallback(
-    (config: ClashAPIConfig) => dispatch(selectClashAPIConfig(config)),
-    [dispatch],
+    (config: ClashAPIConfig) => selectClashAPIConfig(config),
+    [],
   );
   return (
     <div className={s.root}>
@@ -132,8 +118,8 @@ function SideBar(props: Props) {
       </div>
       <div className={s.footer}>
         <BackendSwitcher
-          apiConfigs={props.apiConfigs}
-          selectedIndex={props.selectedClashAPIConfigIndex}
+          apiConfigs={apiConfigs}
+          selectedIndex={selectedClashAPIConfigIndex}
           status={backendStatus}
           onSelect={onSelectBackend}
         />

@@ -1,22 +1,126 @@
-import { useMutation, useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
 import * as configsAPI from '~/api/configs';
 import type { UpgradeChannel } from '~/api/configs';
 import * as logsApi from '~/api/logs';
+import * as memoryAPI from '~/api/memory';
+import * as trafficAPI from '~/api/traffic';
 import { requestVersion, toVersionData, type VersionData } from '~/api/version';
 import { useCoreUpdate } from '~/hooks/useCoreUpdate';
 import { versionQueryKey, versionQueryOptions } from '~/hooks/useVersion';
 import { readErrorMessage } from '~/misc/request-helper';
-import { fetchConfigs, updateConfigs } from '~/store/configs';
-import { openModal } from '~/store/modals';
+import { updateAppConfig } from '~/store/app';
+import { openAPIConfigModal } from '~/store/modals';
 import { toast } from '~/store/toast';
-import { ClashGeneralConfig, ClashTunConfig, DispatchFn } from '~/store/types';
+import { ClashGeneralConfig, ClashTunConfig, TunPartial } from '~/store/types';
 import { unregisterAndReload } from '~/swRegistration';
 import { ClashAPIConfig } from '~/types';
 
 const { useCallback, useEffect, useRef, useState } = React;
+
+const CONFIGS_QUERY_KEY = '/configs';
+const STARTUP_TIMEOUT_MS = 2000;
+
+export function configsQueryKey(apiConfig: ClashAPIConfig) {
+  return [CONFIGS_QUERY_KEY, apiConfig] as const;
+}
+
+/**
+ * Fetch backend general configs via GET /configs.
+ * Enforces a 2s startup timeout before the first successful fetch, opens the backend modal on
+ * failure, and pre-connects traffic/memory streams once reachability is confirmed.
+ */
+export function useConfigsQuery(apiConfig: ClashAPIConfig) {
+  const queryClient = useQueryClient();
+  const queryKey = configsQueryKey(apiConfig);
+
+  return useQuery({
+    queryKey,
+    queryFn: async ({ signal }) => {
+      const haveFetched = queryClient.getQueryData<ClashGeneralConfig>(queryKey) !== undefined;
+      const controller = new AbortController();
+      const onOuterAbort = () => controller.abort();
+      signal.addEventListener('abort', onOuterAbort);
+      const timeoutId = haveFetched
+        ? null
+        : setTimeout(() => controller.abort(), STARTUP_TIMEOUT_MS);
+
+      let res: Response;
+      try {
+        res = await configsAPI.fetchConfigs(apiConfig, controller.signal);
+      } catch (err) {
+        if (!signal.aborted) openAPIConfigModal();
+        throw err;
+      } finally {
+        signal.removeEventListener('abort', onOuterAbort);
+        if (timeoutId !== null) clearTimeout(timeoutId);
+      }
+
+      if (!res.ok) {
+        console.log('Error fetch configs', res.statusText);
+        openAPIConfigModal();
+        throw new Error(await readErrorMessage(res, 'Error fetch configs'));
+      }
+
+      const payload: ClashGeneralConfig = await res.json();
+
+      // Pre-connect overview streams once backend reachability is confirmed so /home renders with
+      // buffered samples immediately; both calls are idempotent and also reconnect after core restarts.
+      trafficAPI.fetchData(apiConfig);
+      memoryAPI.fetchData(apiConfig);
+
+      return payload;
+    },
+    retry: false,
+    refetchOnWindowFocus: false,
+  });
+}
+
+function mergePartialConfig(
+  prev: ClashGeneralConfig,
+  partial: TunPartial<ClashGeneralConfig>,
+): ClashGeneralConfig {
+  return {
+    ...prev,
+    ...partial,
+    tun: partial.tun ? ({ ...prev.tun, ...partial.tun } as ClashTunConfig) : prev.tun,
+  };
+}
+
+export function useUpdateConfigsMutation(apiConfig: ClashAPIConfig) {
+  const queryClient = useQueryClient();
+  const queryKey = configsQueryKey(apiConfig);
+
+  return useMutation({
+    mutationFn: async (partialConfig: TunPartial<ClashGeneralConfig>) => {
+      const res = await configsAPI.updateConfigs(apiConfig, partialConfig);
+      if (!res.ok) throw new Error(await readErrorMessage(res, 'Error update configs'));
+    },
+    onMutate: async (partialConfig) => {
+      await queryClient.cancelQueries({ queryKey });
+      const previous = queryClient.getQueryData<ClashGeneralConfig>(queryKey);
+      if (previous) {
+        queryClient.setQueryData<ClashGeneralConfig>(
+          queryKey,
+          mergePartialConfig(previous, partialConfig),
+        );
+      }
+      return { previous };
+    },
+    onError: (err, _partial, context) => {
+      if (context?.previous) {
+        queryClient.setQueryData<ClashGeneralConfig>(queryKey, context.previous);
+      }
+      console.error('Error update configs', err);
+      toast('error', err.message);
+    },
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey });
+    },
+  });
+}
 
 // 面板更新成功后到自动刷新之间的间隔，够看清通知即可
 const UI_RELOAD_DELAY_MS = 1500;
@@ -76,8 +180,6 @@ const CONFIG_ACTIONS: Record<
   },
 };
 
-type UpdateAppConfigFn = (name: string, value: unknown) => void;
-
 function useConfigVersionQuery(apiConfig: ClashAPIConfig) {
   return useSuspenseQuery(versionQueryOptions(apiConfig));
 }
@@ -134,28 +236,17 @@ export function useConfigState(configs: ClashGeneralConfig) {
 export function useConfigPage({
   apiConfig,
   configs,
-  dispatch,
-  updateAppConfig,
 }: {
   apiConfig: ClashAPIConfig;
   configs: ClashGeneralConfig;
-  dispatch: DispatchFn;
-  updateAppConfig: UpdateAppConfigFn;
 }) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
-
-  useEffect(() => {
-    dispatch(fetchConfigs(apiConfig));
-  }, [apiConfig, dispatch]);
+  const { mutate: updateConfigs } = useUpdateConfigsMutation(apiConfig);
 
   const { configState, setConfigState, setTunConfigState } = useConfigState(configs);
   const versionQuery = useConfigVersionQuery(apiConfig);
   const coreUpdate = useCoreUpdate(apiConfig);
-
-  const openAPIConfigModal = useCallback(() => {
-    dispatch(openModal('apiConfig'));
-  }, [dispatch]);
 
   const handleInputOnChange = useCallback(
     ({ name, value }: { name: string; value: any }) => {
@@ -165,7 +256,7 @@ export function useConfigPage({
         case 'allow-lan':
         case 'sniffing':
           setConfigState(name, value);
-          dispatch(updateConfigs(apiConfig, { [name]: value }));
+          updateConfigs({ [name]: value });
           if (name === 'log-level') {
             logsApi.reconnect({ ...apiConfig, logLevel: value });
           }
@@ -184,13 +275,13 @@ export function useConfigPage({
         case 'enable':
         case 'stack':
           setTunConfigState(name, value);
-          dispatch(updateConfigs(apiConfig, { tun: { [name]: value } }));
+          updateConfigs({ tun: { [name]: value } });
           break;
         default:
           return;
       }
     },
-    [apiConfig, dispatch, setConfigState, setTunConfigState],
+    [apiConfig, setConfigState, setTunConfigState, updateConfigs],
   );
 
   const handleInputOnBlur = useCallback(
@@ -209,11 +300,11 @@ export function useConfigPage({
         case 'mitm-port': {
           const num = parseInt(value, 10);
           if (num < 0 || num > 65535) return;
-          dispatch(updateConfigs(apiConfig, { [name]: num }));
+          updateConfigs({ [name]: num });
           break;
         }
         case 'latencyTestUrl':
-          updateAppConfig(name, value);
+          updateAppConfig('latencyTestUrl', value);
           break;
         case 'device name':
         case 'interface name':
@@ -222,7 +313,7 @@ export function useConfigPage({
           throw new Error(`unknown input name ${name}`);
       }
     },
-    [apiConfig, dispatch, updateAppConfig],
+    [updateConfigs],
   );
 
   // 所有动作共用一个 mutation，同一时刻只跑一个：重载、重启、升级会互相打断。
@@ -237,7 +328,9 @@ export function useConfigPage({
     },
     onSuccess: (_data, { action }) => {
       toast('success', t(`${action}_success`));
-      if (CONFIG_ACTIONS[action].refetchConfigs) dispatch(fetchConfigs(apiConfig));
+      if (CONFIG_ACTIONS[action].refetchConfigs) {
+        void queryClient.invalidateQueries({ queryKey: configsQueryKey(apiConfig) });
+      }
       // 留一点时间让通知露个面，再带着清缓存整页刷新
       if (action === 'upgrade_ui') setTimeout(unregisterAndReload, UI_RELOAD_DELAY_MS);
       if (action === 'upgrade_core') {
