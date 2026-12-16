@@ -230,11 +230,26 @@
 }
 
 .hostText {
+  display: flex;
+  min-width: 0;
+  overflow: hidden;
   font-size: 0.82rem;
   font-weight: 500;
   color: var(--color-text-highlight);
+}
+
+// 头部让位、TLD 和端口不让位，列再窄也留着 `.com:443`。头部保留 2em 下限，
+// 避免窄列下整段消失、只剩一个共享的 TLD 分不清是哪条连接
+.hostHead {
+  flex: 1 1000 auto;
+  min-width: 2em;
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hostTail {
+  flex: none;
   white-space: nowrap;
 }
 

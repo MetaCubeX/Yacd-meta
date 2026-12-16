@@ -47,13 +47,25 @@
 }
 
 .host {
+  display: flex;
   flex: 1;
   min-width: 0;
   font-size: 0.9rem;
   font-weight: 600;
   color: var(--color-text-highlight);
   overflow: hidden;
+}
+
+.hostHead {
+  flex: 1 1000 auto;
+  min-width: 2em;
+  overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hostTail {
+  flex: none;
   white-space: nowrap;
 }
 

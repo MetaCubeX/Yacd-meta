@@ -65,7 +65,8 @@ export const CONNECTION_COLUMNS: ConnectionColumn[] = [
     // 单元格显示 ip:port，按端口筛没有意义，按 IP 筛
     filterValues: (conn) => [conn.sourceIP],
   },
-  { id: 'host', labelKey: 'c_host', width: 100, grow: 1.6, max: 380, kind: 'host' },
+  // 100px 连 `abcde…com:443` 都放不下，域名列单独放宽一点，其余列让步
+  { id: 'host', labelKey: 'c_host', width: 120, grow: 1.6, max: 380, kind: 'host' },
   {
     id: 'rule',
     labelKey: 'c_rule',
@@ -481,6 +482,34 @@ export function formatElapsed(ms: number, locale: Locale): string {
 /** chains 数组是从末端节点往外层策略组排的，展示时反过来读更顺 */
 export function formatFullChain(chains: string[]): string {
   return [...chains].reverse().join(' → ');
+}
+
+const IPV4_RE = /^\d{1,3}(?:\.\d{1,3}){3}$/;
+
+/**
+ * 把 `host:port` 拆成可截断的头部和固定显示的尾部（TLD 加端口）。
+ *
+ * 域名的身份信息在末尾，从尾部截断会先截掉 `.com` 和端口，剩下的子域名反而
+ * 区分不出站点；拆开后头部过长只截断头部，`.com:443` 始终可见。IP 字面量和无点
+ * 主机名没有可钉住的尾部，返回空 tail，由 CSS 按普通文本截断。
+ */
+export function splitHostTail(host: string): { head: string; tail: string } {
+  // IPv6 字面量里有多个冒号，不能按冒号找端口
+  if ((host.match(/:/g) ?? []).length > 1) return { head: host, tail: '' };
+
+  const portIndex = host.lastIndexOf(':');
+  const hostname = portIndex >= 0 ? host.slice(0, portIndex) : host;
+  const port = portIndex >= 0 ? host.slice(portIndex) : '';
+
+  if (IPV4_RE.test(hostname)) return { head: host, tail: '' };
+
+  const labels = hostname.split('.');
+  if (labels.length < 2) return { head: host, tail: '' };
+
+  return {
+    head: labels.slice(0, -1).join('.'),
+    tail: `.${labels[labels.length - 1]}${port}`,
+  };
 }
 
 function getOutboundType(node: string): string {

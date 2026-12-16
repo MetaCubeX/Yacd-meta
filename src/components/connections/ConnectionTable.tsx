@@ -15,6 +15,7 @@ import {
   ConnectionColumn,
   formatElapsed,
   SortState,
+  splitHostTail,
 } from '~/modules/connections/utils';
 import { FormattedConn } from '~/store/connections';
 
@@ -111,11 +112,13 @@ function Cell({
 
     case 'host': {
       const busy = !isClosed && (conn.downloadSpeedCurr ?? 0) + (conn.uploadSpeedCurr ?? 0) > 0;
+      const { head, tail } = splitHostTail(conn.host);
       return (
         <>
           <span className={cx(s.dot, { [s.dotBusy]: busy, [s.dotIdle]: !busy })} aria-hidden />
           <span className={s.hostText} title={conn.host}>
-            {conn.host}
+            <span className={s.hostHead}>{head}</span>
+            {tail ? <span className={s.hostTail}>{tail}</span> : null}
           </span>
         </>
       );
