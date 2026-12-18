@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.9.1](https://github.com/MetaCubeX/Yacd-meta/compare/v0.9.0...v0.9.1) (2026-12-18)
+
+
+### Bug Fixes
+
+* **connections:** keep host TLD and port visible when truncating ([16576ad](https://github.com/MetaCubeX/Yacd-meta/commit/16576ad78efe7e89b762eda64a35e5cef7f49557))
+
 ## [0.9.0](https://github.com/MetaCubeX/Yacd-meta/compare/v0.8.0...v0.9.0) (2026-12-07)
 
 
