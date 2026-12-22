@@ -26,6 +26,8 @@ export type ConnectionColumn = {
   sortable?: boolean;
   /** 数值列按数字比较，其余按 localeCompare */
   numeric?: boolean;
+  /** Custom row comparator; takes precedence over `numeric` and `localeCompare`. */
+  compare?: (a: FormattedConn, b: FormattedConn) => number;
   /** 首次点该列时的方向，缺省为 asc */
   defaultSortDir?: SortDir;
   /** 排序时读的 FormattedConn 字段，缺省为列 id */
@@ -35,6 +37,8 @@ export type ConnectionColumn = {
    * 节点链每一跳都是一个取值，其余列只有一个。
    */
   filterValues?: (conn: FormattedConn) => string[];
+  /** Custom comparator for sorting filter options; defaults to `localeCompare`. */
+  compareFilterValue?: (a: string, b: string) => number;
   /** 筛选面板里把取值分段显示，目前只有节点链区分代理组和末端节点 */
   filterSection?: (value: string, conn: FormattedConn) => FilterSection;
 };
@@ -62,8 +66,12 @@ export const CONNECTION_COLUMNS: ConnectionColumn[] = [
     labelKey: 'c_source',
     width: 120,
     kind: 'text',
+    compare: (a, b) =>
+      compareIP(a.sourceIP, b.sourceIP) ||
+      (Number(a.sourcePort) || 0) - (Number(b.sourcePort) || 0),
     // 单元格显示 ip:port，按端口筛没有意义，按 IP 筛
     filterValues: (conn) => [conn.sourceIP],
+    compareFilterValue: compareIP,
   },
   // 100px 连 `abcde…com:443` 都放不下，域名列单独放宽一点，其余列让步
   { id: 'host', labelKey: 'c_host', width: 120, grow: 1.6, max: 380, kind: 'host' },
@@ -145,7 +153,13 @@ export const CONNECTION_COLUMNS: ConnectionColumn[] = [
     kind: 'text',
     numeric: true,
   },
-  { id: 'destinationIP', labelKey: 'c_destination_ip', width: 130, kind: 'text' },
+  {
+    id: 'destinationIP',
+    labelKey: 'c_destination_ip',
+    width: 130,
+    kind: 'text',
+    compare: (a, b) => compareIP(a.destinationIP, b.destinationIP),
+  },
   {
     id: 'network',
     labelKey: 'c_network',
@@ -389,8 +403,11 @@ export function collectFilterOptions(
     if (!options.has(value)) options.set(value, { value, count: 0 });
   }
 
+  const compareValue = column.compareFilterValue;
   return [...options.values()].sort(
-    (a, b) => sectionRank(a) - sectionRank(b) || a.value.localeCompare(b.value),
+    (a, b) =>
+      sectionRank(a) - sectionRank(b) ||
+      (compareValue ? compareValue(a.value, b.value) : a.value.localeCompare(b.value)),
   );
 }
 
@@ -401,11 +418,136 @@ export function sortConns(conns: FormattedConn[], sort: SortState): FormattedCon
   const key = column.sortKey ?? sort.key;
   const factor = sort.dir === 'desc' ? -1 : 1;
   return [...conns].sort((a, b) => {
+    if (column.compare) return column.compare(a, b) * factor;
     const x = (a as any)[key];
     const y = (b as any)[key];
     if (column.numeric) return (Number(x) - Number(y)) * factor;
     return String(x ?? '').localeCompare(String(y ?? '')) * factor;
   });
+}
+
+function parseIPv4(ip: string): number | null {
+  const parts = ip.split('.');
+  if (parts.length !== 4) return null;
+  let value = 0;
+  for (let i = 0; i < 4; i++) {
+    const part = parts[i];
+    if (part.length === 0 || part.length > 3) return null;
+    if (part.length > 1 && part.charCodeAt(0) === 48) return null;
+    let octet = 0;
+    for (let j = 0; j < part.length; j++) {
+      const code = part.charCodeAt(j) - 48;
+      if (code < 0 || code > 9) return null;
+      octet = octet * 10 + code;
+    }
+    if (octet > 255) return null;
+    value = value * 256 + octet;
+  }
+  return value;
+}
+
+function parseHexGroup(group: string): number | null {
+  if (group.length === 0 || group.length > 4) return null;
+  let value = 0;
+  for (let i = 0; i < group.length; i++) {
+    const code = group.charCodeAt(i);
+    let digit: number;
+    if (code >= 48 && code <= 57) digit = code - 48;
+    else if (code >= 65 && code <= 70) digit = code - 55;
+    else if (code >= 97 && code <= 102) digit = code - 87;
+    else return null;
+    value = (value << 4) | digit;
+  }
+  return value;
+}
+
+function parseIPv6Parts(parts: string[], allowEmbeddedIPv4: boolean): number[] | null {
+  const nums: number[] = [];
+  for (let i = 0; i < parts.length; i++) {
+    const part = parts[i];
+    if (allowEmbeddedIPv4 && i === parts.length - 1 && part.includes('.')) {
+      const v4 = parseIPv4(part);
+      if (v4 === null) return null;
+      nums.push((v4 >>> 16) & 0xffff, v4 & 0xffff);
+    } else {
+      const group = parseHexGroup(part);
+      if (group === null) return null;
+      nums.push(group);
+    }
+  }
+  return nums;
+}
+
+function parseIPv6(ip: string): { groups: number[]; zone: string } | null {
+  if (!ip.includes(':')) return null;
+
+  let addr = ip;
+  let zone = '';
+  const zoneIndex = ip.indexOf('%');
+  if (zoneIndex !== -1) {
+    zone = ip.slice(zoneIndex + 1);
+    if (zone.length === 0) return null;
+    addr = ip.slice(0, zoneIndex);
+  }
+
+  const doubleColon = addr.indexOf('::');
+  if (doubleColon === -1) {
+    const groups = parseIPv6Parts(addr.split(':'), true);
+    if (!groups || groups.length !== 8) return null;
+    return { groups, zone };
+  }
+
+  if (addr.indexOf('::', doubleColon + 2) !== -1) return null;
+
+  const leftStr = addr.slice(0, doubleColon);
+  const rightStr = addr.slice(doubleColon + 2);
+  const left = leftStr ? parseIPv6Parts(leftStr.split(':'), false) : [];
+  const right = rightStr ? parseIPv6Parts(rightStr.split(':'), true) : [];
+  if (!left || !right) return null;
+
+  const missing = 8 - left.length - right.length;
+  if (missing < 1) return null;
+
+  const groups = new Array<number>(8);
+  for (let i = 0; i < left.length; i++) groups[i] = left[i];
+  for (let i = 0; i < missing; i++) groups[left.length + i] = 0;
+  for (let i = 0; i < right.length; i++) groups[left.length + missing + i] = right[i];
+  return { groups, zone };
+}
+
+type ParsedIP =
+  | { kind: 0; v4: number }
+  | { kind: 1; groups: number[]; zone: string }
+  | { kind: 2 }
+  | { kind: 3 };
+
+function parseIP(value: string): ParsedIP {
+  if (value === '') return { kind: 3 };
+  const v4 = parseIPv4(value);
+  if (v4 !== null) return { kind: 0, v4 };
+  const v6 = parseIPv6(value);
+  if (v6 !== null) return { kind: 1, groups: v6.groups, zone: v6.zone };
+  return { kind: 2 };
+}
+
+/**
+ * Compares two IP strings numerically: IPv4 before IPv6, followed by non-IP
+ * strings (lexicographically) and empty strings last.
+ */
+export function compareIP(a: string, b: string): number {
+  if (a === b) return 0;
+  const pa = parseIP(a);
+  const pb = parseIP(b);
+  if (pa.kind !== pb.kind) return pa.kind - pb.kind;
+  if (pa.kind === 0 && pb.kind === 0) return pa.v4 - pb.v4;
+  if (pa.kind === 1 && pb.kind === 1) {
+    for (let i = 0; i < 8; i++) {
+      const diff = pa.groups[i] - pb.groups[i];
+      if (diff !== 0) return diff;
+    }
+    return pa.zone.localeCompare(pb.zone) || a.localeCompare(b);
+  }
+  return a.localeCompare(b);
 }
 
 // getNameFromSource runs per connection per second; compile each pattern once.
