@@ -13,10 +13,9 @@
     "es2024": true
   },
   "globals": {
-    "__DEV__": "readonly",
     "__VERSION__": "readonly"
   },
-  "ignorePatterns": ["public", "dist", "node_modules", "bin", "assets"],
+  "ignorePatterns": ["public", "node_modules", "assets"],
   "rules": {
     "for-direction": "error",
     "no-async-promise-executor": "error",

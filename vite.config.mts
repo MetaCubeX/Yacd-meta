@@ -6,7 +6,7 @@ import { VitePWA } from 'vite-plugin-pwa';
 import pkg from './package.json' with { type: 'json' };
 
 // https://vitejs.dev/config/
-export default defineConfig(({ mode }) => ({
+export default defineConfig({
   define: {
     __VERSION__: JSON.stringify(pkg.version),
   },
@@ -47,4 +47,4 @@ export default defineConfig(({ mode }) => ({
       },
     }),
   ],
-}));
+});

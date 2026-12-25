@@ -5,7 +5,7 @@ Pure frontend SPA dashboard for Clash / mihomo (Clash.Meta). Communicates direct
 ## Tech Stack
 
 - Framework and language: React 19, TypeScript 7 (Go rewrite; incompatible with ESLint / `typescript-eslint`), Vite 8, React Router 7 (`HashRouter`).
-- Styling and UI: Sass Modules + PostCSS, Radix UI, Lightweight Charts 5, react-window, dnd-kit, i18next.
+- Styling and UI: Sass Modules, Radix UI, Lightweight Charts 5, react-window, dnd-kit, i18next.
 - State management: TanStack Query 5 (server state) + Jotai 3 (client state).
 - Package manager and toolchain: Bun (enforced via `packageManager`), oxlint, oxfmt.
 
@@ -57,5 +57,5 @@ if (!res.ok) toast('error', await readErrorMessage(res));
 - **Import sorting belongs to oxfmt**: oxlint does not check import order. `.oxfmtrc.json` configures custom `sortImports` groups; run `bun format` to fix ordering, and do not switch to predefined groups (they reorder `.module.scss` and side-effect imports).
 - **Build output goes to `public/`**: `vite.config.mts` sets `build.outDir` to `public` for static hosting and gh-pages. Do not change it to `dist/`. The PWA plugin writes gitignored `public/sw.js` during builds; pass `bunx vite build --outDir <temp-dir>` for isolated build verification.
 - **URL query deep links**: On startup, `src/store/app.ts` parses `hostname`, `port`, `secret`, `theme`, and `title` from URL query parameters. Keep this compatible when changing initialization or backend config code.
-- **Install script allowlist**: `package.json` restricts postinstall scripts via `trustedDependencies`. Keep non-allowlisted scripts such as `@parcel/watcher` blocked.
+- **Install scripts**: Bun blocks dependency lifecycle scripts by default; keep non-allowlisted scripts such as `@parcel/watcher` blocked (do not add `trustedDependencies` unless strictly required).
 - **Security**: Never write backend secrets, `.env` files, or credentials into repository files or git history.

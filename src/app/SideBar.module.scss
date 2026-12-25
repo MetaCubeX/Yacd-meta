@@ -1,4 +1,3 @@
-@use '~/styles/utils/custom-media' as *;
 @use '~/styles/utils/sliding-indicator' as *;
 
 .root {
@@ -119,7 +118,7 @@
     transform: scale(0.92);
   }
 
-  @media (--breakpoint-not-small) {
+  @media screen and (min-width: 30em) {
     padding: 8px 20px;
   }
 
@@ -145,7 +144,7 @@
     flex-shrink: 0;
     transition: transform 0.18s ease;
 
-    @media (--breakpoint-not-small) {
+    @media screen and (min-width: 30em) {
       width: 24px;
       height: 24px;
     }
@@ -190,7 +189,7 @@
     display: none;
   }
 
-  @media (--breakpoint-not-small) {
+  @media screen and (min-width: 30em) {
     font-size: 1em;
   }
 }

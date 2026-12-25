@@ -53,8 +53,6 @@
     "i18next-http-backend": "4.0.10",
     "oxfmt": "0.78.0",
     "oxlint": "1.93.0",
-    "postcss": "8.5.32",
-    "postcss-preset-env": "^11.6.2",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "react-i18next": "18.0.1",
@@ -71,8 +69,5 @@
     "workbox-routing": "7.4.1",
     "workbox-strategies": "7.4.1",
     "workbox-window": "7.4.1"
-  },
-  "trustedDependencies": [
-    "esbuild"
-  ]
+  }
 }

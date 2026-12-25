@@ -4,7 +4,6 @@ node_modules
 
 # 构建产物，由镜像内的 `bun run build` 生成
 public
-pkg
 
 .git
 .github
