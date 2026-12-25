@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.10.0](https://github.com/MetaCubeX/Yacd-meta/compare/v0.9.0...v0.10.0) (2026-12-25)
+
+
+### Features
+
+* **pwa:** complete manifest metadata, icons, theme sync, and SW update flow ([c8767f5](https://github.com/MetaCubeX/Yacd-meta/commit/c8767f53a1325ef1d91a7120c1dbb6a83c3f92fd))
+* **sidebar:** add custom cat-themed multi-color navigation icons ([21d808c](https://github.com/MetaCubeX/Yacd-meta/commit/21d808c24c65d5df6098025e861613aa7ada7df7))
+
+
+### Bug Fixes
+
+* **connections:** keep host TLD and port visible when truncating ([16576ad](https://github.com/MetaCubeX/Yacd-meta/commit/16576ad78efe7e89b762eda64a35e5cef7f49557))
+* **connections:** sort IP addresses numerically ([5cbf7cb](https://github.com/MetaCubeX/Yacd-meta/commit/5cbf7cb2021d146aa04114af10825194ee3a3cfe))
+
 ## [0.9.0](https://github.com/MetaCubeX/Yacd-meta/compare/v0.8.0...v0.9.0) (2026-12-07)
 
 
