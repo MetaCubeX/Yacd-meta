@@ -1,12 +1,15 @@
-# for netlify hosting
+# for Netlify / Cloudflare Pages hosting
 # https://docs.netlify.com/routing/headers/#syntax-for-the-headers-file
+# https://developers.cloudflare.com/pages/configuration/headers/
 
 /*
   X-Frame-Options: DENY
   X-XSS-Protection: 1; mode=block
   X-Content-Type-Options: nosniff
   Referrer-Policy: same-origin
-/*.css
+/assets/*
   Cache-Control: public, max-age=31536000, immutable
-/*.js
-  Cache-Control: public, max-age=31536000, immutable
+/sw.js
+  Cache-Control: no-cache
+/manifest.webmanifest
+  Cache-Control: no-cache

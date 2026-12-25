@@ -46,6 +46,9 @@ function registerValidSW(swUrl: string, config?: Config) {
   navigator.serviceWorker
     .register(swUrl)
     .then((registration) => {
+      if (registration.waiting && navigator.serviceWorker.controller) {
+        config?.onUpdate?.(registration);
+      }
       registration.onupdatefound = () => {
         const installingWorker = registration.installing;
         if (installingWorker == null) {
@@ -131,6 +134,21 @@ export async function unregisterAndReload() {
     console.log('Failed to clear service worker caches before reload', err);
   }
   window.location.reload();
+}
+
+let isReloadingForUpdate = false;
+
+export function applyServiceWorkerUpdate(registration: ServiceWorkerRegistration) {
+  if (!registration.waiting) {
+    window.location.reload();
+    return;
+  }
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (isReloadingForUpdate) return;
+    isReloadingForUpdate = true;
+    window.location.reload();
+  });
+  registration.waiting.postMessage({ type: 'SKIP_WAITING' });
 }
 
 export function unregister() {

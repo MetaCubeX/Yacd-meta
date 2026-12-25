@@ -284,4 +284,6 @@ export const data = {
   switcher_search_nodes: 'Search nodes',
   switcher_enter_group: 'Open {{group}}',
   switcher_switch_group_tip: 'Switch node in {{group}}',
+  pwa_update_available: 'A new version is available',
+  pwa_reload: 'Reload',
 };

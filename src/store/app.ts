@@ -12,6 +12,24 @@ const store = getDefaultStore();
 const rootEl = document.documentElement;
 type ThemeType = 'dark' | 'light' | 'auto';
 
+const THEME_COLOR_DARK = '#111827';
+const THEME_COLOR_LIGHT = '#eef2f6';
+
+function syncThemeColorMeta(theme: ThemeType) {
+  const darkMeta = document.querySelector<HTMLMetaElement>(
+    'meta[name="theme-color"][media*="dark"]',
+  );
+  const lightMeta = document.querySelector<HTMLMetaElement>(
+    'meta[name="theme-color"][media*="light"]',
+  );
+  if (darkMeta) {
+    darkMeta.content = theme === 'light' ? THEME_COLOR_LIGHT : THEME_COLOR_DARK;
+  }
+  if (lightMeta) {
+    lightMeta.content = theme === 'dark' ? THEME_COLOR_DARK : THEME_COLOR_LIGHT;
+  }
+}
+
 function setTheme(theme: ThemeType = 'light') {
   if (theme === 'auto') {
     rootEl.setAttribute('data-theme', 'auto');
@@ -20,6 +38,7 @@ function setTheme(theme: ThemeType = 'light') {
   } else {
     rootEl.setAttribute('data-theme', 'light');
   }
+  syncThemeColorMeta(theme);
 }
 
 const defaultClashAPIConfig = {

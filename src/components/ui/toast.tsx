@@ -53,6 +53,7 @@ export function Toaster() {
                 <Toast.Description className="flex-1 break-words">
                   {item.description ?? item.title}
                 </Toast.Description>
+                <Toast.Action className="shrink-0 px-2 py-0.5 rounded-md border-0 bg-accent-soft text-accent-soft-foreground text-xs font-medium cursor-pointer hover:bg-primary hover:text-primary-foreground transition-colors" />
                 <Toast.Close
                   className="shrink-0 flex p-0 border-0 bg-transparent cursor-pointer text-muted-foreground hover:text-foreground-strong transition-colors"
                   aria-label={t('close')}

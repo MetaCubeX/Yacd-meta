@@ -186,4 +186,6 @@ export const data = {
   switcher_search_nodes: 'Поиск узлов',
   switcher_enter_group: 'Открыть {{group}}',
   switcher_switch_group_tip: 'Переключить узел в {{group}}',
+  pwa_update_available: 'Доступна новая версия',
+  pwa_reload: 'Обновить',
 };

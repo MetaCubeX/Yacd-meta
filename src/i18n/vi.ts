@@ -178,4 +178,6 @@ export const data = {
   switcher_search_nodes: 'Tìm nút',
   switcher_enter_group: 'Mở {{group}}',
   switcher_switch_group_tip: 'Chuyển nút trong {{group}}',
+  pwa_update_available: 'Đã có phiên bản mới',
+  pwa_reload: 'Tải lại',
 };

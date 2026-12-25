@@ -274,4 +274,6 @@ export const data = {
   switcher_search_nodes: '搜尋節點',
   switcher_enter_group: '進入 {{group}}',
   switcher_switch_group_tip: '切換 {{group}} 的節點',
+  pwa_update_available: '發現新版本',
+  pwa_reload: '立即重新整理',
 };
