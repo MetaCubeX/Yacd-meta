@@ -7,7 +7,7 @@ import * as React from 'react';
  * transition at all.
  *
  * Attach containerRef to a positioned element (it is the indicator's offsetParent) and
- * indicatorRef to an absolutely positioned child styled with the `sliding-indicator` mixin.
+ * indicatorRef to an absolutely positioned child whose transition animates `transform`, `width`, `height`, and `opacity`.
  * The position is written straight to the DOM on every render of the caller, so the caller
  * does not need to know which item is active. Only changes made during a render animate; the
  * first placement and container resizes jump into place.

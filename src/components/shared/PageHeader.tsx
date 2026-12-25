@@ -1,19 +1,9 @@
-import cx from 'clsx';
-import * as React from 'react';
+import { Search } from 'lucide-react';
+import type * as React from 'react';
 
-import { Search } from '~/components/shared/FeatherIcons';
 import { Skeleton } from '~/components/shared/Skeleton';
 import { useSlidingIndicator } from '~/hooks/useSlidingIndicator';
-
-import s from './PageHeader.module.scss';
-
-/**
- * 页面顶栏的一套零件，代理 / 连接 / 规则 / 日志四个页面共用，
- * 样式和断点行为全在 PageHeader.module.scss 里。
- *
- * 每个零件都接 className，页面自己的模块可以往上叠特有的东西
- * （比如连接页窄屏下要重排 order）。
- */
+import { cn } from '~/lib/utils';
 
 export function PageHeader({
   children,
@@ -22,16 +12,33 @@ export function PageHeader({
   children: React.ReactNode;
   className?: string;
 }) {
-  return <header className={cx(s.header, className)}>{children}</header>;
+  return (
+    <header
+      className={cn(
+        'sticky top-0 z-10 flex items-center gap-3 px-8 pt-5 pb-[15px] bg-chrome backdrop-saturate-[180%] backdrop-blur-[20px] border-b border-chrome-border max-[1024px]:flex-wrap max-[1024px]:px-4 max-[1024px]:pt-4 max-[1024px]:pb-3 max-[768px]:gap-2 max-[768px]:px-3 max-[768px]:py-2.5 max-[768px]:bg-background max-[768px]:backdrop-blur-none max-[768px]:backdrop-saturate-100',
+        className,
+      )}
+    >
+      {children}
+    </header>
+  );
 }
 
 export function HeaderTitle({ children }: { children: React.ReactNode }) {
-  return <h1 className={s.title}>{children}</h1>;
+  return (
+    <h1 className="m-0 text-[1.6rem] font-bold leading-[1.2] tracking-[-0.01em] text-foreground-strong whitespace-nowrap max-[1024px]:text-[1.35rem] max-[768px]:text-[1.1rem]">
+      {children}
+    </h1>
+  );
 }
 
-/** 窄屏下强制换行，让它后面的东西独占下一行 */
 export function HeaderRowBreak({ className }: { className?: string }) {
-  return <span className={cx(s.rowBreak, className)} aria-hidden />;
+  return (
+    <span
+      className={cn('hidden max-[768px]:block max-[768px]:basis-full max-[768px]:h-0', className)}
+      aria-hidden
+    />
+  );
 }
 
 export function HeaderTabs({
@@ -45,14 +52,25 @@ export function HeaderTabs({
 }) {
   const { containerRef, indicatorRef } = useSlidingIndicator('[aria-selected="true"]');
   return (
-    <div className={cx(s.tabs, className)} role="tablist" aria-label={label} ref={containerRef}>
-      <div className={s.tabIndicator} ref={indicatorRef} aria-hidden="true" />
+    <div
+      className={cn(
+        'relative flex items-center gap-0.5 p-1 rounded-xl bg-secondary shrink-0 max-[768px]:p-0 max-[768px]:gap-1 max-[768px]:bg-transparent',
+        className,
+      )}
+      role="tablist"
+      aria-label={label}
+      ref={containerRef}
+    >
+      <div
+        className="pointer-events-none absolute top-0 left-0 z-0 box-border opacity-0 will-change-transform rounded-[9px] bg-card shadow-segment max-[768px]:border max-[768px]:border-border data-[animate=true]:transition-[transform,width,height] data-[animate=true]:duration-[280ms] data-[animate=true]:ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:data-[animate=true]:transition-none"
+        ref={indicatorRef}
+        aria-hidden="true"
+      />
       {children}
     </div>
   );
 }
 
-/** 计数超过三位就收成 999+，否则标签宽度会跟着数字跳 */
 function formatQty(n: number) {
   return n < 1000 ? String(n) : '999+';
 }
@@ -65,7 +83,6 @@ export function HeaderTab({
 }: {
   active: boolean;
   label: string;
-  /** 省略则不显示计数 */
   count?: number;
   onClick: () => void;
 }) {
@@ -74,19 +91,27 @@ export function HeaderTab({
       type="button"
       role="tab"
       aria-selected={active}
-      className={cx(s.tab, { [s.tabActive]: active })}
+      className={cn(
+        'relative z-1 inline-flex items-center gap-[7px] appearance-none border-0 bg-transparent font-sans text-[0.88rem] font-medium px-3.5 py-[7px] rounded-[9px] cursor-pointer whitespace-nowrap transition-[background-color,color] duration-150 motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-ring focus-visible:-outline-offset-1 max-[768px]:gap-[5px] max-[768px]:px-2.5 max-[768px]:py-[5px] max-[768px]:text-[0.8rem]',
+        active
+          ? 'text-foreground-strong'
+          : 'text-muted-foreground hover:text-foreground hover:bg-accent',
+      )}
       onClick={onClick}
     >
       {label}
-      {typeof count === 'number' ? <span className={s.tabCount}>{formatQty(count)}</span> : null}
+      {typeof count === 'number' ? (
+        <span className="font-mono text-[0.72rem] font-medium text-muted-foreground max-[400px]:hidden">
+          {formatQty(count)}
+        </span>
+      ) : null}
     </button>
   );
 }
 
-/**
- * 搜索框。传 value/onChange 就是受控输入，传 children 则由调用方
- * 自己塞输入组件（比如挂在 jotai atom 上的 TextFilter）。
- */
+const searchContainerClass =
+  'relative flex items-center flex-[1_1_240px] min-w-[160px] max-w-[340px] ml-auto max-[1024px]:basis-full max-[1024px]:min-w-0 max-[1024px]:max-w-none max-[1024px]:ml-0 [&_input]:w-full [&_input]:h-[38px] [&_input]:pl-[38px] [&_input]:pr-3 [&_input]:rounded-[10px] [&_input]:border [&_input]:border-border [&_input]:bg-secondary [&_input]:shadow-none [&_input]:text-foreground [&_input]:font-sans [&_input]:text-[0.85rem] [&_input]:outline-none [&_input]:appearance-none [&_input]:placeholder:text-muted-foreground [&_input]:placeholder:opacity-75 [&_input]:focus:border-ring [&_input]:focus:ring-0 [&_input]:focus:shadow-none max-[768px]:[&_input]:h-[34px] max-[768px]:[&_input]:pl-[34px] max-[768px]:[&_input]:text-[0.8rem] max-[768px]:[&_input]:bg-card';
+
 export function HeaderSearch({
   placeholder,
   value,
@@ -101,8 +126,12 @@ export function HeaderSearch({
   className?: string;
 }) {
   return (
-    <div className={cx(s.search, className)}>
-      <Search size={15} className={s.searchIcon} aria-hidden />
+    <div className={cn(searchContainerClass, className)}>
+      <Search
+        size={15}
+        className="absolute left-[13px] text-muted-foreground pointer-events-none max-[768px]:left-[11px]"
+        aria-hidden
+      />
       {children ?? (
         <input
           type="text"
@@ -124,27 +153,31 @@ export function HeaderActions({
   children: React.ReactNode;
   className?: string;
 }) {
-  return <div className={cx(s.actions, className)}>{children}</div>;
+  return (
+    <div
+      className={cn(
+        'flex items-center gap-2 shrink-0 max-[1024px]:ml-auto max-[768px]:gap-1.5',
+        className,
+      )}
+    >
+      {children}
+    </div>
+  );
 }
 
 type ButtonVariant = 'ghost' | 'primary' | 'danger' | 'paused';
 
 const variantClass: Record<ButtonVariant, string> = {
-  ghost: s.btnGhost,
-  primary: s.btnPrimary,
-  danger: s.btnDanger,
-  paused: s.btnPaused,
+  ghost: 'bg-card border-border text-foreground hover:border-primary hover:text-primary',
+  primary: 'bg-primary text-white hover:not-disabled:brightness-108 disabled:cursor-default',
+  danger: 'bg-destructive text-white hover:brightness-108',
+  paused: 'bg-warn-soft text-warn border-transparent',
 };
 
-/**
- * HeaderButton 是顶栏的操作钮。只画图标，label 不上屏，
- * 读屏和 tooltip 全靠 aria-label 和 title 兜住。
- */
 export function HeaderButton({
   variant = 'ghost',
   icon,
   label,
-  /** 悬停提示，省略则用 label。展开说明按钮作用时才需要单独给 */
   title,
   busy,
   disabled,
@@ -161,7 +194,11 @@ export function HeaderButton({
   return (
     <button
       type="button"
-      className={cx(s.btn, variantClass[variant], { [s.btnBusy]: busy })}
+      className={cn(
+        'inline-flex items-center justify-center appearance-none size-[38px] p-0 rounded-[10px] border border-transparent cursor-pointer transition-[background-color,border-color,color,opacity] duration-150 focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2 max-[768px]:size-[34px]',
+        variantClass[variant],
+        busy && 'opacity-75',
+      )}
       onClick={onClick}
       disabled={disabled}
       aria-label={label}
@@ -188,7 +225,12 @@ export function HeaderIconButton({
   return (
     <button
       type="button"
-      className={cx(s.iconBtn, { [s.iconBtnActive]: active })}
+      className={cn(
+        'inline-flex items-center justify-center appearance-none size-[38px] rounded-[10px] border cursor-pointer transition-[background-color,border-color,color] duration-150 focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2 max-[768px]:size-[34px]',
+        active
+          ? 'bg-primary border-primary text-white hover:text-white'
+          : 'border-border bg-card text-muted-foreground hover:border-primary hover:text-primary',
+      )}
       onClick={onClick}
       aria-label={label}
       aria-expanded={expanded}
@@ -199,13 +241,6 @@ export function HeaderIconButton({
   );
 }
 
-/**
- * PageHeaderSkeleton 是页面数据到达前的顶栏：标题照常显示，分段标签、搜索、
- * 操作钮换成同尺寸的灰块，数据到了换成真顶栏时高度不跳。
- *
- * searchClassName / actionsClassName 传页面自己顶栏用的那两个类，
- * 窄屏下的 order 重排才和真顶栏一致。
- */
 export function PageHeaderSkeleton({
   title,
   actionCount,
@@ -220,15 +255,14 @@ export function PageHeaderSkeleton({
   return (
     <PageHeader>
       <HeaderTitle>{title}</HeaderTitle>
-      <Skeleton className={s.tabsSkeleton} />
-      <div className={cx(s.search, searchClassName)}>
-        <Skeleton className={s.searchSkeleton} />
+      <Skeleton className="w-[180px] h-10 rounded-xl max-[768px]:w-[140px] max-[768px]:h-[30px] max-[768px]:rounded-[9px]" />
+      <div className={cn(searchContainerClass, searchClassName)}>
+        <Skeleton className="w-full h-[38px] rounded-[10px] max-[768px]:h-[34px]" />
       </div>
-      {/* 空的操作区也会多占一个 gap，把搜索往左推 */}
       {actionCount > 0 ? (
         <HeaderActions className={actionsClassName}>
           {Array.from({ length: actionCount }, (_, i) => (
-            <Skeleton key={i} className={s.btnSkeleton} />
+            <Skeleton key={i} className="size-[38px] rounded-[10px] max-[768px]:size-[34px]" />
           ))}
         </HeaderActions>
       ) : null}
@@ -236,8 +270,8 @@ export function PageHeaderSkeleton({
   );
 }
 
-/** 顶栏里的 <Select> 要叠的类名，把它拉齐到按钮那套尺寸 */
-export const headerSelectClass = s.select;
+export const headerSelectClass =
+  'h-[38px] w-auto shrink-0 rounded-[10px] border-border bg-secondary shadow-none text-[0.85rem] max-[768px]:h-[34px] max-[768px]:text-[0.8rem] max-[768px]:bg-card';
 
-/** 搜索旁边还并排放了别的控件时，叠在 HeaderSearch 上 */
-export const headerSearchInlineClass = s.searchInline;
+export const headerSearchInlineClass =
+  'max-[768px]:flex-1 max-[768px]:basis-auto max-[768px]:min-w-0';

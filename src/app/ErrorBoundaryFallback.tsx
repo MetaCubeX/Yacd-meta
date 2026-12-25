@@ -4,9 +4,10 @@ import { useTranslation } from 'react-i18next';
 import SvgGithub from '~/components/shared/SvgGithub';
 import SvgYacd from '~/components/shared/SvgYacd';
 
-import s0 from './ErrorBoundaryFallback.module.scss';
-
 const yacdRepoIssueUrl = 'https://github.com/metacubex/yacd';
+
+const linkClass =
+  'inline-flex items-center text-muted-foreground hover:text-primary active:text-primary [&_svg]:mr-[5px]';
 
 type Props = {
   message?: string;
@@ -24,19 +25,19 @@ function openBackendSettings(e: React.MouseEvent) {
 function ErrorBoundaryFallback({ message, detail }: Props) {
   const { t } = useTranslation();
   return (
-    <div className={s0.root}>
-      <div className={s0.yacd}>
+    <div className="fixed inset-0 overflow-hidden bg-background p-5 text-center text-foreground">
+      <div className="flex items-center justify-center p-10 text-[#2a477a] opacity-60">
         <SvgYacd width={150} height={150} />
       </div>
       {message ? <h1>{message}</h1> : null}
       {detail ? <p>{detail}</p> : null}
       <p>
-        <a className={s0.link} href="#/backend" onClick={openBackendSettings}>
+        <a className={linkClass} href="#/backend" onClick={openBackendSettings}>
           {t('switch_backend')}
         </a>
       </p>
       <p>
-        <a className={s0.link} href={yacdRepoIssueUrl}>
+        <a className={linkClass} href={yacdRepoIssueUrl}>
           <SvgGithub width={16} height={16} />
           metacubex/yacd
         </a>

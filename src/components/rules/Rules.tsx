@@ -1,4 +1,3 @@
-import cx from 'clsx';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 import { RowComponentProps, List as VirtualList } from 'react-window';
@@ -11,11 +10,19 @@ import { ClashAPIConfig } from '~/types';
 
 import Rule, { RuleListHeader, RuleSkeleton } from './Rule';
 import { RuleProviderItem } from './RuleProviderItem';
-import s from './Rules.module.scss';
-import { RulesHeader } from './RulesHeader';
-import sh from './RulesHeader.module.scss';
+import { RulesHeader, rulesHeaderActionsClass, rulesHeaderSearchClass } from './RulesHeader';
 
 const NO_USAGE: string[] = [];
+
+const pageClass = 'flex flex-col h-full min-h-0';
+const listAreaClass =
+  'flex flex-col flex-1 min-h-0 mt-3 mx-8 mb-6 max-[1024px]:mt-3 max-[1024px]:mx-4 max-[1024px]:mb-4 max-[768px]:mt-2 max-[768px]:mx-3 max-[768px]:mb-2.5';
+// Same card shell as Connections table; strips card frame on narrow screens to sit flush on page background.
+const cardClass =
+  'flex flex-col flex-1 min-h-0 rounded-2xl bg-card border border-border shadow-card overflow-hidden max-[768px]:bg-transparent max-[768px]:border-0 max-[768px]:shadow-none max-[768px]:rounded-none';
+const rowClass = 'border-b border-border';
+const footerClass =
+  'flex items-center gap-3.5 h-9 shrink-0 px-[18px] border-t border-border bg-secondary text-[0.72rem] text-muted-foreground whitespace-nowrap overflow-hidden';
 
 function Row({
   index,
@@ -26,7 +33,7 @@ function Row({
   totalEvals,
 }: RowComponentProps<RulesRowProps>) {
   return (
-    <div style={style} className={s.row}>
+    <div style={style} className={rowClass}>
       <Rule {...rules[index]} apiConfig={apiConfig} provider={provider} totalEvals={totalEvals} />
     </div>
   );
@@ -53,26 +60,26 @@ function RulesSkeleton() {
   const rowHeight = isNarrow ? RULE_ROW_HEIGHT_NARROW : RULE_ROW_HEIGHT;
 
   return (
-    <div className={s.page} aria-busy>
+    <div className={pageClass} aria-busy>
       <PageHeaderSkeleton
         title={t('Rules')}
         actionCount={0}
-        searchClassName={sh.search}
-        actionsClassName={sh.actions}
+        searchClassName={rulesHeaderSearchClass}
+        actionsClassName={rulesHeaderActionsClass}
       />
-      <div className={s.listArea}>
-        <div className={s.card}>
+      <div className={listAreaClass}>
+        <div className={cardClass}>
           <RuleListHeader />
-          <div className={cx(s.listWrap, s.skeletonList)}>
+          <div className="flex-1 min-h-0 min-w-0 overflow-hidden">
             {Array.from({ length: SKELETON_ROW_COUNT }, (_, i) => (
-              <div key={i} className={s.row} style={{ height: rowHeight }}>
+              <div key={i} className={rowClass} style={{ height: rowHeight }}>
                 <RuleSkeleton
                   payloadWidth={SKELETON_PAYLOAD_WIDTHS[i % SKELETON_PAYLOAD_WIDTHS.length]}
                 />
               </div>
             ))}
           </div>
-          <div className={s.footer} />
+          <div className={footerClass} />
         </div>
       </div>
     </div>
@@ -112,8 +119,8 @@ function RulesContent({ apiConfig }: RulesProps) {
   let body: React.ReactNode;
   if (rowCount === 0) {
     body = (
-      <div className={s.empty}>
-        <span className={s.emptyTitle}>
+      <div className="flex flex-col items-center justify-center gap-1.5 flex-1 min-h-0">
+        <span className="text-[0.88rem] text-foreground">
           {t(isRulesTab ? 'rules_empty_title' : 'rule_providers_empty_title')}
         </span>
       </div>
@@ -122,7 +129,7 @@ function RulesContent({ apiConfig }: RulesProps) {
     body = (
       <>
         <RuleListHeader />
-        <div className={s.listWrap}>
+        <div className="flex-1 min-h-0 min-w-0">
           <VirtualList
             style={{ height: '100%', width: '100%' }}
             rowCount={rowCount}
@@ -137,8 +144,9 @@ function RulesContent({ apiConfig }: RulesProps) {
   } else {
     // 提供商通常只有几十个，直接铺网格，不走虚拟列表
     body = (
-      <div className={s.providerScroll}>
-        <div className={s.providerGrid}>
+      <div className="flex-1 min-h-0 overflow-y-auto">
+        {/* Dividers drawn via outer box-shadow so empty trailing cells stay unpainted and rightmost borders clip to the card */}
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(280px,1fr))] [&>*]:shadow-[1px_0_0_var(--color-card-border),0_1px_0_var(--color-card-border)]">
           {provider.names.map((name) => (
             <RuleProviderItem
               key={name}
@@ -153,7 +161,7 @@ function RulesContent({ apiConfig }: RulesProps) {
   }
 
   return (
-    <div className={s.page}>
+    <div className={pageClass}>
       <RulesHeader
         activeTab={activeTab}
         setActiveTab={setActiveTab}
@@ -164,11 +172,11 @@ function RulesContent({ apiConfig }: RulesProps) {
         isUpdatingProviders={isUpdatingProviders}
       />
 
-      <div className={s.listArea}>
-        <div className={s.card}>
+      <div className={listAreaClass}>
+        <div className={cardClass}>
           {body}
 
-          <div className={s.footer}>
+          <div className={footerClass}>
             <span>{t('rules_shown', { count: rowCount })}</span>
             {isRulesTab && totalEvals > 0 ? (
               <span title={t('rule_funnel_legend')}>

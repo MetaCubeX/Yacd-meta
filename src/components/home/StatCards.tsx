@@ -6,8 +6,6 @@ import { useConnectionSummary } from '~/modules/home/hooks';
 import { formatCount, splitBytes } from '~/modules/home/utils';
 import { ClashAPIConfig } from '~/types';
 
-import s from './Home.module.scss';
-
 type Props = {
   apiConfig: ClashAPIConfig;
   selectedChartStyleIndex: number;
@@ -24,20 +22,23 @@ type StatCardProps = {
 
 function StatCard({ label, value, unit, meta, dotColor, isLoading }: StatCardProps) {
   return (
-    <section className={s.card}>
-      <span className={s.cardLabel}>{label}</span>
-      <div className={s.value}>
+    <section className="flex min-w-0 flex-col rounded-2xl border border-separator bg-card p-5 shadow-card">
+      <span className="text-[0.8125rem] font-medium text-muted-foreground">{label}</span>
+      <div className="mt-2.5 flex items-baseline gap-1.5 text-4xl leading-[1.1] font-extrabold tracking-[-0.02em] tabular-nums text-foreground-strong">
         {isLoading ? (
-          <SkeletonText width={112} className={s.valueSkeleton} />
+          <SkeletonText width={112} className="my-[0.1em]" />
         ) : (
           <>
             <span>{value}</span>
-            <em className={s.unit}>{unit}</em>
+            <em className="text-sm font-semibold not-italic text-muted-foreground">{unit}</em>
           </>
         )}
       </div>
-      <div className={s.meta}>
-        <span className={s.dot} style={{ backgroundColor: dotColor }} />
+      <div className="mt-3.5 flex items-center gap-2 text-[0.8125rem] tabular-nums text-muted-foreground">
+        <span
+          className="inline-block size-2 shrink-0 rounded-full"
+          style={{ backgroundColor: dotColor }}
+        />
         <span>{meta}</span>
       </div>
     </section>

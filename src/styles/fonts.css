@@ -1,0 +1,32 @@
+/* Font @font-face declarations and stack tokens; components use Tailwind font-sans / font-mono. */
+@import '@fontsource/roboto-mono/latin-400.css';
+
+/* Flag subset carved from Twemoji so Windows (whose Segoe UI Emoji lacks flag glyphs) renders flags. */
+@font-face {
+  font-family: 'Twemoji Flags';
+  src: url('../../assets/twemoji-flags.woff2') format('woff2');
+  unicode-range: U+1F1E6-1F1FF, U+1F3F4, U+E0020-E007F;
+}
+
+/* Full Twemoji; only fetched when data-emoji-font='twemoji' activates it in the font stack. */
+@font-face {
+  font-family: 'Twemoji';
+  src: url('../../assets/twemoji.woff2') format('woff2');
+}
+
+:root {
+  --font-ui: var(--font-ui-custom, system-ui, -apple-system, 'Segoe UI', Roboto);
+  --font-cjk: 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC';
+
+  /* Native flag-capable emoji fonts precede Twemoji Flags so only Windows falls back to it. */
+  --font-emoji-system: 'Apple Color Emoji', 'Noto Color Emoji', 'Twemoji Flags', 'Segoe UI Emoji';
+  --font-emoji: var(--font-emoji-system);
+
+  --app-font-sans: var(--font-ui), var(--font-cjk), sans-serif, var(--font-emoji);
+  --app-font-mono:
+    'Roboto Mono', ui-monospace, Menlo, Consolas, var(--font-cjk), monospace, var(--font-emoji);
+}
+
+:root[data-emoji-font='twemoji'] {
+  --font-emoji: 'Twemoji', var(--font-emoji-system);
+}

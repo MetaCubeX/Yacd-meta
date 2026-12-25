@@ -1,7 +1,4 @@
-import cx from 'clsx';
-import * as React from 'react';
-
-import s from './SvgYacd.module.scss';
+import { cn } from '~/lib/utils';
 
 type Props = {
   width?: number;
@@ -22,7 +19,10 @@ function SvgYacd({
   c1 = '#f19500',
   line = '#cccccc',
 }: Props) {
-  const faceClasName = cx({ [s.path]: animate });
+  const faceClassName = cn(
+    animate &&
+      '[stroke-dasharray:890] [stroke-dashoffset:890] animate-[yacd-dash_3s_ease-in-out_infinite]',
+  );
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
@@ -33,7 +33,7 @@ function SvgYacd({
     >
       <path
         id="Layer"
-        className={faceClasName}
+        className={faceClassName}
         fill={c0}
         stroke={line}
         strokeLinecap="round"
@@ -42,7 +42,7 @@ function SvgYacd({
       />
       <path
         id="Layer"
-        className={faceClasName}
+        className={faceClassName}
         fill={c0}
         stroke={line}
         strokeLinecap="round"
@@ -51,7 +51,7 @@ function SvgYacd({
       />
       <path
         id="Layer"
-        className={faceClasName}
+        className={faceClassName}
         fill={c1}
         stroke={line}
         strokeLinecap="round"
@@ -60,7 +60,7 @@ function SvgYacd({
       />
       <path
         id="Layer"
-        className={faceClasName}
+        className={faceClassName}
         fill={c1}
         stroke={line}
         strokeLinecap="round"
@@ -69,7 +69,7 @@ function SvgYacd({
       />
       <path
         id="Layer"
-        className={faceClasName}
+        className={faceClassName}
         fill={c1}
         stroke={line}
         strokeLinecap="round"
@@ -78,7 +78,7 @@ function SvgYacd({
       />
       <path
         id="Layer"
-        className={faceClasName}
+        className={faceClassName}
         fill={c1}
         stroke={line}
         strokeLinecap="round"

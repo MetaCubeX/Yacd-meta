@@ -1,11 +1,16 @@
-import * as Dialog from '@radix-ui/react-dialog';
-import cx from 'clsx';
+import type { Dialog as BaseDialog } from '@base-ui/react/dialog';
 import * as React from 'react';
 
-import s0 from './Modal.module.scss';
+import {
+  Dialog,
+  DialogBackdrop,
+  DialogPopup,
+  DialogPortal,
+  DialogTitle,
+} from '~/components/ui/dialog';
+import { cn } from '~/lib/utils';
 
-// react-modal 的 className 支持对象形式；迁移到 Radix 后过渡由 [data-state] 驱动，
-// 这里只取 base，afterOpen/beforeClose 已无意义但保留类型以兼容调用方。
+// Legacy react-modal callers may still pass an object className; only `base` is used.
 type ClassNameObj = { base?: string; afterOpen?: string; beforeClose?: string };
 
 type Props = {
@@ -16,7 +21,7 @@ type Props = {
   overlayClassName?: string;
   shouldCloseOnOverlayClick?: boolean;
   shouldCloseOnEsc?: boolean;
-  /** 无障碍标题。不传时用视觉隐藏的默认值，避免 Radix 缺少 Title 的告警。 */
+  /** Accessible dialog title; visually hidden when callers render their own header. */
   title?: string;
   children: React.ReactNode;
 };
@@ -38,43 +43,47 @@ function ModalBase({
   children,
 }: Props) {
   const onOpenChange = React.useCallback(
-    (open: boolean) => {
-      if (!open) onRequestClose && onRequestClose();
-    },
-    [onRequestClose],
-  );
-
-  // react-modal 的 onAfterOpen 对应 Radix 打开后的自动聚焦时机
-  const onOpenAutoFocus = React.useCallback(
-    (e: Event) => {
-      if (onAfterOpen) {
-        e.preventDefault();
-        onAfterOpen();
+    (open: boolean, details: BaseDialog.Root.ChangeEventDetails) => {
+      if (!open) {
+        if (details.reason === 'escape-key' && !shouldCloseOnEsc) {
+          details.cancel();
+          return;
+        }
+        onRequestClose?.();
       }
     },
+    [onRequestClose, shouldCloseOnEsc],
+  );
+
+  // Returning false prevents Base UI from overriding focus set inside onAfterOpen.
+  const initialFocus = React.useMemo(
+    () =>
+      onAfterOpen
+        ? () => {
+            onAfterOpen();
+            return false;
+          }
+        : undefined,
     [onAfterOpen],
   );
 
   return (
-    <Dialog.Root open={isOpen} onOpenChange={onOpenChange}>
-      <Dialog.Portal>
-        <Dialog.Overlay className={cx(s0.overlay, overlayClassName)} />
-        <Dialog.Content
-          className={cx(s0.content, resolveClassName(className))}
-          onOpenAutoFocus={onOpenAutoFocus}
-          onInteractOutside={(e) => {
-            if (!shouldCloseOnOverlayClick) e.preventDefault();
-          }}
-          onEscapeKeyDown={(e) => {
-            if (!shouldCloseOnEsc) e.preventDefault();
-          }}
-          aria-describedby={undefined}
+    <Dialog
+      open={isOpen}
+      onOpenChange={onOpenChange}
+      disablePointerDismissal={!shouldCloseOnOverlayClick}
+    >
+      <DialogPortal>
+        <DialogBackdrop className={cn('bg-[#444] backdrop-blur-none', overlayClassName)} />
+        <DialogPopup
+          className={cn('border-0 shadow-card', resolveClassName(className))}
+          initialFocus={initialFocus}
         >
-          <Dialog.Title className="visually-hidden">{title}</Dialog.Title>
+          <DialogTitle className="sr-only">{title}</DialogTitle>
           {children}
-        </Dialog.Content>
-      </Dialog.Portal>
-    </Dialog.Root>
+        </DialogPopup>
+      </DialogPortal>
+    </Dialog>
   );
 }
 

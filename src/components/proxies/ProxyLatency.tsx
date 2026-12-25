@@ -1,7 +1,4 @@
-import cx from 'clsx';
 import * as React from 'react';
-
-import s0 from './ProxyLatency.module.scss';
 
 type ProxyLatencyProps = {
   number?: number;
@@ -50,11 +47,16 @@ export function ProxyLatency({ number, color, isTesting, onClick }: ProxyLatency
 
   const label = isTesting ? 'Testing...' : hasNumber ? `${number} ms` : '--';
 
-  const className = cx(s0.proxyLatency, {
-    [s0.clickable]: Boolean(onClick),
-    [s0.placeholder]: !hasNumber,
-    [s0.testing]: isTesting,
-  });
+  const className = [
+    'inline-flex items-center justify-end gap-1 shrink-0 px-1 py-0.5 -mx-1 -my-0.5 rounded-md font-mono text-[0.74rem] font-medium bg-transparent transition-[background-color,color] duration-150 select-none outline-none whitespace-nowrap',
+    hasNumber ? 'text-inherit' : 'text-muted-foreground',
+    onClick
+      ? 'cursor-pointer hover:bg-accent focus-visible:bg-accent focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-1'
+      : '',
+    isTesting ? 'animate-[pulse_1s_ease-in-out_infinite]' : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
 
   const handleClick = React.useCallback(
     (e: React.MouseEvent) => {

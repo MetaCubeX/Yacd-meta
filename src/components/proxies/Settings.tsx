@@ -15,19 +15,22 @@ import {
 } from '~/modules/proxies/utils';
 import { updateAppConfig } from '~/store/app';
 
-import s from './Settings.module.scss';
-
 const { useCallback, useMemo } = React;
 
 type Props = {
   appConfig: ProxiesAppConfig;
 };
 
+const sectionTitleClass =
+  'm-0 text-[0.7rem] font-semibold tracking-[0.06em] uppercase text-muted-foreground';
+const rowLabelClass = 'text-[0.8rem] text-foreground leading-[1.35]';
+const dividerClass = 'h-px bg-separator border-0 my-0.5';
+
 function Row({ label, children }: { label: React.ReactNode; children: React.ReactNode }) {
   return (
-    <div className={s.row}>
-      <span className={s.rowLabel}>{label}</span>
-      <div className={s.rowControl}>{children}</div>
+    <div className="flex items-center justify-between gap-3">
+      <span className={rowLabelClass}>{label}</span>
+      <div className="flex items-center shrink-0">{children}</div>
     </div>
   );
 }
@@ -35,8 +38,8 @@ function Row({ label, children }: { label: React.ReactNode; children: React.Reac
 /** 单独一行、控件占满宽度（输入框、分段控件用） */
 function StackedRow({ label, children }: { label: React.ReactNode; children: React.ReactNode }) {
   return (
-    <div className={s.stackedRow}>
-      <span className={s.rowLabel}>{label}</span>
+    <div className="flex flex-col gap-[5px] min-w-0">
+      <span className={rowLabelClass}>{label}</span>
       {children}
     </div>
   );
@@ -56,9 +59,9 @@ function ClearableInput({
   ariaLabel: string;
 }) {
   return (
-    <div className={s.inputWrapper}>
+    <div className="relative flex items-center">
       <input
-        className={s.input}
+        className="w-full py-2 pr-[26px] pl-2.5 border border-border rounded-[10px] bg-secondary text-foreground font-sans text-[0.78rem] outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-muted-foreground placeholder:opacity-70 focus:border-primary focus:shadow-[0_0_0_3px_rgba(59,130,246,0.15)]"
         type="text"
         value={value}
         placeholder={placeholder}
@@ -67,7 +70,13 @@ function ClearableInput({
         aria-label={ariaLabel}
       />
       {value ? (
-        <button className={s.clearBtn} onClick={onClear} tabIndex={-1} aria-label="clear">
+        <button
+          type="button"
+          className="absolute right-2 bg-transparent border-0 cursor-pointer text-muted-foreground p-0 leading-none text-[15px] flex items-center hover:text-foreground"
+          onClick={onClear}
+          tabIndex={-1}
+          aria-label="clear"
+        >
           ×
         </button>
       ) : null}
@@ -132,8 +141,8 @@ export default function Settings({ appConfig }: Props) {
   );
 
   return (
-    <div className={s.panel}>
-      <p className={s.sectionTitle}>{t('settings_latency')}</p>
+    <div className="w-[340px] max-w-full flex flex-col gap-2.5">
+      <p className={sectionTitleClass}>{t('settings_latency')}</p>
 
       <StackedRow label={t('latency_test_url')}>
         <ClearableInput
@@ -180,8 +189,8 @@ export default function Settings({ appConfig }: Props) {
         />
       </Row>
 
-      <hr className={s.divider} />
-      <p className={s.sectionTitle}>{t('settings_display')}</p>
+      <hr className={dividerClass} />
+      <p className={sectionTitleClass}>{t('settings_display')}</p>
 
       <StackedRow label={t('sort_in_grp')}>
         <SegmentedControl
@@ -216,8 +225,8 @@ export default function Settings({ appConfig }: Props) {
         />
       </Row>
 
-      <hr className={s.divider} />
-      <p className={s.sectionTitle}>{t('settings_behavior')}</p>
+      <hr className={dividerClass} />
+      <p className={sectionTitleClass}>{t('settings_behavior')}</p>
 
       <Row label={t('auto_close_conns')}>
         <Switch

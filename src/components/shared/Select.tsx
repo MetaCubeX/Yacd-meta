@@ -1,7 +1,6 @@
-import cx from 'clsx';
-import * as React from 'react';
+import type * as React from 'react';
 
-import s from './Select.module.scss';
+import { cn } from '~/lib/utils';
 
 type Props = {
   options: Array<string[]>;
@@ -11,7 +10,10 @@ type Props = {
 export default function Select({ options, selected, onChange, className, ...props }: Props) {
   return (
     <select
-      className={cx(s.select, className)}
+      className={cn(
+        'yacd-select h-[38px] leading-normal w-full text-[0.95em] pl-3.5 pr-[34px] appearance-none bg-secondary text-foreground rounded-lg border border-border shadow-none transition-all duration-200 hover:border-ring hover:text-foreground-strong focus:border-ring focus:text-foreground-strong focus:outline-none focus:ring-3 focus:ring-accent-soft',
+        className,
+      )}
       value={selected ?? ''}
       onChange={onChange}
       {...props}

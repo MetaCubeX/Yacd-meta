@@ -1,6 +1,6 @@
+import { Pause, Play, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
-import { Pause, Play, Trash2 } from '~/components/shared/FeatherIcons';
 import {
   HeaderActions,
   HeaderButton,
@@ -13,10 +13,9 @@ import {
 } from '~/components/shared/PageHeader';
 import Select from '~/components/shared/Select';
 import { TextFilter } from '~/components/shared/TextFilter';
+import { cn } from '~/lib/utils';
 import { LOG_LEVEL_OPTIONS } from '~/modules/config/utils';
 import { logFilterText } from '~/store/logs';
-
-import s from './LogsHeader.module.scss';
 
 type Props = {
   logLevel: string;
@@ -36,16 +35,19 @@ export function LogsHeader({ logLevel, setLogLevel, isPaused, toggleIsPaused, on
       <Select
         options={LOG_LEVEL_OPTIONS}
         selected={logLevel ? logLevel.toLowerCase() : 'info'}
-        className={`${headerSelectClass} ${s.levelSelect}`}
+        className={cn(
+          headerSelectClass,
+          'min-w-[104px] max-[768px]:order-4 max-[768px]:min-w-[88px] max-[768px]:max-w-[110px]',
+        )}
         aria-label={t('log_level')}
         onChange={(e) => setLogLevel(e.target.value)}
       />
 
-      <HeaderSearch className={`${headerSearchInlineClass} ${s.search}`}>
+      <HeaderSearch className={cn(headerSearchInlineClass, 'max-[768px]:order-3')}>
         <TextFilter textAtom={logFilterText} placeholder={t('search_logs_placeholder')} />
       </HeaderSearch>
 
-      <HeaderActions className={s.actions}>
+      <HeaderActions className="max-[768px]:order-1">
         <HeaderButton
           variant={isPaused ? 'paused' : 'ghost'}
           icon={isPaused ? <Play size={14} /> : <Pause size={14} />}
@@ -61,7 +63,7 @@ export function LogsHeader({ logLevel, setLogLevel, isPaused, toggleIsPaused, on
       </HeaderActions>
 
       {/* 窄屏下强制换行，让级别筛选和搜索独占第二行 */}
-      <HeaderRowBreak className={s.rowBreak} />
+      <HeaderRowBreak className="max-[768px]:order-2" />
     </PageHeader>
   );
 }

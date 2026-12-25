@@ -1,8 +1,8 @@
-import cx from 'clsx';
 import * as React from 'react';
 
+import { cn } from '~/lib/utils';
+
 import { LoadingDot } from './Basic';
-import s0 from './Button.module.scss';
 
 const { forwardRef, useCallback } = React;
 
@@ -43,7 +43,13 @@ function Button(props: ButtonProps, ref: React.Ref<HTMLButtonElement>) {
     },
     [isLoading, onClick],
   );
-  const btnClassName = cx(s0.btn, { [s0.minimal]: kind === 'minimal' }, className);
+  const btnClassName = cn(
+    'appearance-none outline-none select-none relative cursor-pointer inline-flex items-center justify-center rounded-full border text-[0.75em] px-[7px] py-1 min-[30em]:text-[small] min-[30em]:px-3 min-[30em]:py-1.5 transition-[color,background-color,border-color,box-shadow] duration-200 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-accent-soft disabled:opacity-50',
+    kind === 'minimal'
+      ? 'border-transparent bg-transparent text-foreground hover:not-disabled:text-primary hover:not-disabled:bg-accent hover:not-disabled:border-transparent'
+      : 'text-foreground bg-card border-border hover:not-disabled:text-primary hover:not-disabled:border-primary',
+    className,
+  );
   return (
     <button
       className={btnClassName}
@@ -54,10 +60,10 @@ function Button(props: ButtonProps, ref: React.Ref<HTMLButtonElement>) {
     >
       {isLoading ? (
         <>
-          <span style={{ display: 'inline-flex', opacity: 0 }}>
+          <span className="inline-flex opacity-0">
             <ButtonInternal {...internalProps} />
           </span>
-          <span className={s0.loadingContainer}>
+          <span className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 inline-flex">
             <LoadingDot />
           </span>
         </>
@@ -70,9 +76,11 @@ function Button(props: ButtonProps, ref: React.Ref<HTMLButtonElement>) {
 
 function ButtonInternal({ children, label, text, start }: ButtonInternalProps) {
   return (
-    <div className={s0.btnInternal}>
+    <div className="flex items-center justify-center gap-x-1">
       {start && (
-        <span className={s0.btnStart}>{typeof start === 'function' ? start() : start}</span>
+        <span className="inline-flex items-center justify-center">
+          {typeof start === 'function' ? start() : start}
+        </span>
       )}
       {children || label || text}
     </div>

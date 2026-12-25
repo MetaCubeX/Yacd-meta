@@ -1,7 +1,3 @@
-import React from 'react';
-
-import s from './Basic.module.scss';
-
 export function LoadingDot() {
-  return <span className={s.loadingDot} />;
+  return <span className="yacd-loading-dot" />;
 }

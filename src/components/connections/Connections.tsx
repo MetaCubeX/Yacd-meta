@@ -23,7 +23,6 @@ import { FormattedConn } from '~/store/connections';
 import { ProxiesMapping } from '~/store/types';
 import { ClashAPIConfig } from '~/types';
 
-import s from './Connections.module.scss';
 import ConnectionSettingsModal from './ConnectionSettingsModal';
 import { ConnectionsHeader, ConnTabKey } from './ConnectionsHeader';
 import { ConnectionStats } from './ConnectionStats';
@@ -214,7 +213,7 @@ export default function Connections({ apiConfig, appConfig }: Props) {
   }, [closeConns, filteredConns]);
 
   return (
-    <div className={s.page}>
+    <div className="flex flex-col h-full min-h-0">
       <ConnectionsHeader
         activeTab={activeTab}
         setActiveTab={setActiveTab}
@@ -234,7 +233,7 @@ export default function Connections({ apiConfig, appConfig }: Props) {
 
       <ConnectionStats {...stats} isLoading={isLoading} />
 
-      <div className={s.tableArea}>
+      <div className="relative flex flex-col flex-1 min-h-0 mt-3 mx-8 mb-6 max-[1024px]:mt-3 max-[1024px]:mx-4 max-[1024px]:mb-4 max-[768px]:mt-2 max-[768px]:mx-3 max-[768px]:mb-2.5">
         <ConnectionTable
           isLoading={isLoading}
           data={sortedRows}

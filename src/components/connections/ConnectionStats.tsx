@@ -1,11 +1,9 @@
-import cx from 'clsx';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { SkeletonText } from '~/components/shared/Skeleton';
+import { cn } from '~/lib/utils';
 import prettyBytes from '~/misc/pretty-bytes';
-
-import s from './ConnectionStats.module.scss';
 
 /** prettyBytes 的输出拆成数值和单位，便于两者用不同字号 */
 function splitBytes(n: number): [string, string] {
@@ -21,6 +19,9 @@ type Props = {
   downloadTotal: number;
   uploadTotal: number;
 };
+
+const valueBaseClass =
+  'text-[1.35rem] font-semibold tracking-[-0.02em] tabular-nums text-foreground-strong max-[768px]:text-[0.95rem]';
 
 function Stat({
   label,
@@ -38,26 +39,34 @@ function Stat({
   isLoading: boolean;
 }) {
   return (
-    <div className={s.card}>
-      <span className={s.label}>{label}</span>
-      <div className={s.valueRow}>
+    <div className="flex flex-col gap-1 py-[13px] px-[15px] rounded-[14px] bg-card border border-border shadow-card min-w-0 max-[768px]:gap-px max-[768px]:py-[7px] max-[768px]:px-2 max-[768px]:rounded-[10px] max-[768px]:shadow-none">
+      <span className="text-[0.72rem] tracking-[0.02em] text-muted-foreground truncate max-[768px]:text-[0.62rem]">
+        {label}
+      </span>
+      <div className="flex items-baseline gap-[5px] min-w-0">
         {isLoading ? (
-          <SkeletonText width={64} className={s.value} />
+          <SkeletonText width={64} className={valueBaseClass} />
         ) : (
           <>
             <span
-              className={cx(s.value, {
-                [s.download]: tone === 'download',
-                [s.upload]: tone === 'upload',
-              })}
+              className={cn(
+                valueBaseClass,
+                tone === 'download' && 'text-success',
+                tone === 'upload' && 'text-primary',
+              )}
             >
               {value}
             </span>
-            <span className={s.unit}>{unit}</span>
+            <span className="text-[0.72rem] text-muted-foreground max-[768px]:text-[0.6rem]">
+              {unit}
+            </span>
           </>
         )}
       </div>
-      <span className={s.hint}>{isLoading ? '' : (hint ?? '')}</span>
+      {/* 空 hint 也占位，四张卡片高度才对齐 */}
+      <span className="text-[0.7rem] text-muted-foreground opacity-80 min-h-[1em] truncate max-[768px]:hidden">
+        {isLoading ? '' : (hint ?? '')}
+      </span>
     </div>
   );
 }
@@ -77,7 +86,7 @@ export function ConnectionStats({
   const [totalValue, totalUnit] = splitBytes(downloadTotal + uploadTotal);
 
   return (
-    <div className={s.grid}>
+    <div className="grid grid-cols-4 gap-3 pt-4 px-8 max-[1024px]:pt-3 max-[1024px]:px-4 max-[768px]:gap-1.5 max-[768px]:pt-2 max-[768px]:px-3">
       <Stat
         label={t('Active Connections')}
         value={String(activeCount)}

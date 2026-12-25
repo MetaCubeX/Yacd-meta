@@ -1,4 +1,4 @@
-import '~/styles/main.scss';
+import '~/styles/tailwind.css';
 import './misc/i18n';
 
 import React from 'react';

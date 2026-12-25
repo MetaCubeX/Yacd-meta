@@ -1,15 +1,13 @@
-import * as Tabs from '@radix-ui/react-tabs';
+import { Columns2, SlidersVertical, Tag, Trash2, X } from 'lucide-react';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { Columns, Sliders, Tag, Trash2, X } from '~/components/shared/FeatherIcons';
 import Modal from '~/components/shared/Modal';
 import Switch from '~/components/shared/SwitchThemed';
-import { useSlidingIndicator } from '~/hooks/useSlidingIndicator';
+import { Tabs, TabsIndicator, TabsList, TabsPanel, TabsTab } from '~/components/ui/tabs';
 import { ConnectionColumn, ConnectionSettings, SourceMapItem } from '~/modules/connections/utils';
 
 import { ColumnsEditor } from './ColumnsEditor';
-import s from './ConnectionSettingsModal.module.scss';
 
 type Props = {
   isOpen: boolean;
@@ -28,6 +26,15 @@ type Props = {
 type PaneId = 'general' | 'columns' | 'tags';
 
 type NavItem = { id: PaneId; label: string; icon: React.ReactNode };
+
+const paneClass =
+  'flex flex-col gap-[18px] min-w-0 min-h-0 py-5 px-6 overflow-y-auto [&[hidden]]:hidden focus-visible:shadow-[inset_0_0_0_2px_var(--color-focus-blue)] max-[640px]:p-4';
+
+const textInputClass =
+  'w-full min-w-0 h-[34px] px-[11px] rounded-[9px] border border-input bg-input-bg text-foreground font-[inherit] text-[0.8rem] outline-none focus:border-ring';
+
+const ghostBtnClass =
+  'h-8 px-3.5 rounded-[9px] border border-border bg-card text-foreground font-[inherit] text-[0.78rem] font-medium whitespace-nowrap cursor-pointer hover:border-primary hover:text-primary';
 
 export default function ConnectionSettingsModal({
   isOpen,
@@ -54,8 +61,8 @@ export default function ConnectionSettingsModal({
   };
 
   const navItems: NavItem[] = [
-    { id: 'general', label: t('conn_settings_general'), icon: <Sliders size={15} /> },
-    { id: 'columns', label: t('custom_columns'), icon: <Columns size={15} /> },
+    { id: 'general', label: t('conn_settings_general'), icon: <SlidersVertical size={15} /> },
+    { id: 'columns', label: t('custom_columns'), icon: <Columns2 size={15} /> },
     { id: 'tags', label: t('client_tag'), icon: <Tag size={15} /> },
   ];
 
@@ -65,14 +72,16 @@ export default function ConnectionSettingsModal({
       onRequestClose={onRequestClose}
       shouldCloseOnEsc={!isDragging}
       title={t('conn_settings')}
-      className={s.modal}
-      overlayClassName={s.overlay}
+      // Docked to the right edge so the connection table stays visible.
+      // No transform/translate at rest so dnd-kit's position: fixed DragOverlay is not offset.
+      className="flex flex-col top-3 right-3 bottom-3 left-auto translate-none w-[min(600px,calc(100vw-24px))] max-h-none p-0 rounded-2xl overflow-hidden border border-border shadow-popover transition-[opacity,translate] duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] data-starting-style:scale-100 data-ending-style:scale-100 data-starting-style:translate-x-6 data-ending-style:translate-x-6 motion-reduce:transition-none max-[640px]:inset-0 max-[640px]:w-screen max-[640px]:border-0 max-[640px]:rounded-none"
+      overlayClassName="bg-transparent"
     >
-      <div className={s.header}>
-        <span className={s.headerTitle}>{t('conn_settings')}</span>
+      <div className="flex items-center shrink-0 py-4 px-[22px] border-b border-separator">
+        <span className="text-base font-semibold text-foreground-strong">{t('conn_settings')}</span>
         <button
           type="button"
-          className={s.headerClose}
+          className="flex items-center justify-center ml-auto size-[26px] border-0 rounded-full bg-badge text-muted-foreground cursor-pointer hover:bg-accent hover:text-foreground-strong"
           onClick={onRequestClose}
           aria-label={t('close')}
         >
@@ -80,18 +89,33 @@ export default function ConnectionSettingsModal({
         </button>
       </div>
 
-      <Tabs.Root
-        className={s.layout}
+      <Tabs
+        className="grid grid-cols-[164px_minmax(0,1fr)] flex-1 min-h-0 max-[640px]:grid-cols-1 max-[640px]:grid-rows-[auto_minmax(0,1fr)]"
         value={pane}
         onValueChange={(value) => setPane(value as PaneId)}
         orientation="vertical"
       >
-        <PaneNav label={t('conn_settings')} items={navItems} />
+        <TabsList
+          className="flex flex-col items-stretch gap-0.5 py-3 px-2.5 rounded-none border-r border-separator bg-secondary max-[640px]:flex-row max-[640px]:items-center max-[640px]:py-2 max-[640px]:px-3 max-[640px]:overflow-x-auto max-[640px]:border-r-0 max-[640px]:border-b"
+          aria-label={t('conn_settings')}
+        >
+          <TabsIndicator className="rounded-[10px]" />
+          {navItems.map((item) => (
+            <TabsTab
+              key={item.id}
+              value={item.id}
+              className="flex justify-start gap-2.5 shrink-0 h-[38px] px-3 py-0 rounded-[10px] font-normal text-[0.82rem] text-left data-active:font-medium focus-visible:-outline-offset-2 motion-reduce:transition-none"
+            >
+              <span className="flex shrink-0">{item.icon}</span>
+              <span className="min-w-0 overflow-hidden text-ellipsis">{item.label}</span>
+            </TabsTab>
+          ))}
+        </TabsList>
 
-        <Tabs.Content value="general" className={s.pane}>
+        <TabsPanel value="general" className={paneClass}>
           <PaneHead title={t('conn_settings_general')} />
-          <div className={s.settings}>
-            <div className={s.setting}>
+          <div className="flex flex-col">
+            <div className="flex flex-col gap-3 py-4 border-t border-separator">
               <SettingHead
                 label={t('hide_conn')}
                 hint={t('hide_conn_hint')}
@@ -100,14 +124,14 @@ export default function ConnectionSettingsModal({
               />
               <input
                 type="text"
-                className={s.textInput}
+                className={textInputClass}
                 value={settings.hideRegex}
                 placeholder="direct|dns-out"
                 aria-label={t('hide_conn_regex')}
                 onChange={(e) => updateSettings({ hideRegex: e.target.value })}
               />
             </div>
-            <div className={s.setting}>
+            <div className="flex flex-col gap-3 py-4 border-t border-separator">
               <SettingHead
                 label={t('full_chain')}
                 checked={settings.fullChain}
@@ -115,13 +139,13 @@ export default function ConnectionSettingsModal({
               />
             </div>
           </div>
-        </Tabs.Content>
+        </TabsPanel>
 
-        <Tabs.Content value="columns" className={s.pane}>
+        <TabsPanel value="columns" className={paneClass}>
           <PaneHead
             title={t('custom_columns')}
             action={
-              <button type="button" className={s.ghostBtn} onClick={resetColumns}>
+              <button type="button" className={ghostBtnClass} onClick={resetColumns}>
                 {t('reset_default_columns')}
               </button>
             }
@@ -133,16 +157,16 @@ export default function ConnectionSettingsModal({
             removeColumn={removeColumn}
             onDraggingChange={setIsDragging}
           />
-        </Tabs.Content>
+        </TabsPanel>
 
-        <Tabs.Content value="tags" className={s.pane}>
+        <TabsPanel value="tags" className={paneClass}>
           <PaneHead
             title={t('client_tag')}
             desc={t('sourceip_tip')}
             action={
               <button
                 type="button"
-                className={s.ghostBtn}
+                className={ghostBtnClass}
                 onClick={() => setSourceMap((prev) => [...prev, { reg: '', name: '' }])}
               >
                 {t('add_tag')}
@@ -150,18 +174,23 @@ export default function ConnectionSettingsModal({
             }
           />
           {sourceMap.length === 0 ? (
-            <div className={s.empty}>{t('client_tag_empty')}</div>
+            <div className="py-9 px-4 border border-dashed border-border rounded-xl text-center text-[0.78rem] text-muted-foreground">
+              {t('client_tag_empty')}
+            </div>
           ) : (
-            <div className={s.tagTable}>
-              <div className={s.tagHead}>
+            <div className="flex flex-col gap-2">
+              <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_30px] items-center gap-2 px-0.5 text-[0.72rem] text-muted-foreground">
                 <span>{t('c_source')}</span>
                 <span>{t('device_name')}</span>
               </div>
               {sourceMap.map((item, index) => (
-                <div key={index} className={s.tagRow}>
+                <div
+                  key={index}
+                  className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_30px] items-center gap-2"
+                >
                   <input
                     type="text"
-                    className={s.textInput}
+                    className={textInputClass}
                     value={item.reg}
                     placeholder="192.168.1.10"
                     aria-label={t('c_source')}
@@ -169,7 +198,7 @@ export default function ConnectionSettingsModal({
                   />
                   <input
                     type="text"
-                    className={s.textInput}
+                    className={textInputClass}
                     value={item.name}
                     placeholder={t('device_name')}
                     aria-label={t('device_name')}
@@ -177,7 +206,7 @@ export default function ConnectionSettingsModal({
                   />
                   <button
                     type="button"
-                    className={s.deleteBtn}
+                    className="flex items-center justify-center size-[30px] p-0 border-0 rounded-lg bg-transparent text-muted-foreground cursor-pointer hover:bg-accent hover:text-destructive"
                     onClick={() => setSourceMap((prev) => prev.filter((_, i) => i !== index))}
                     title={t('delete')}
                   >
@@ -187,32 +216,19 @@ export default function ConnectionSettingsModal({
               ))}
             </div>
           )}
-        </Tabs.Content>
-      </Tabs.Root>
+        </TabsPanel>
+      </Tabs>
 
-      <div className={s.footer}>
-        <button type="button" className={s.primaryBtn} onClick={onRequestClose}>
+      <div className="flex items-center justify-end shrink-0 py-3 px-[22px] border-t border-separator">
+        <button
+          type="button"
+          className="h-9 px-5 rounded-[10px] border-0 bg-primary text-primary-foreground font-[inherit] text-[0.8rem] font-medium cursor-pointer hover:brightness-108"
+          onClick={onRequestClose}
+        >
           {t('done')}
         </button>
       </div>
     </Modal>
-  );
-}
-
-// A component of its own so its hook mounts with the dialog content: the dialog renders its
-// content a render after it opens, which the modal's own hooks would not see.
-function PaneNav({ label, items }: { label: string; items: NavItem[] }) {
-  const { containerRef, indicatorRef } = useSlidingIndicator('[data-state="active"]');
-  return (
-    <Tabs.List className={s.nav} aria-label={label} ref={containerRef}>
-      <div className={s.navIndicator} ref={indicatorRef} aria-hidden="true" />
-      {items.map((item) => (
-        <Tabs.Trigger key={item.id} value={item.id} className={s.navItem}>
-          <span className={s.navIcon}>{item.icon}</span>
-          <span className={s.navLabel}>{item.label}</span>
-        </Tabs.Trigger>
-      ))}
-    </Tabs.List>
   );
 }
 
@@ -226,12 +242,14 @@ function PaneHead({
   action?: React.ReactNode;
 }) {
   return (
-    <div className={s.paneHead}>
-      <div className={s.paneHeadText}>
-        <h3 className={s.paneTitle}>{title}</h3>
-        {desc ? <p className={s.paneDesc}>{desc}</p> : null}
+    <div className="flex items-start gap-4 shrink-0">
+      <div className="min-w-0">
+        <h3 className="m-0 text-[0.95rem] font-semibold text-foreground-strong">{title}</h3>
+        {desc ? (
+          <p className="mt-1 mb-0 text-[0.75rem] leading-[1.55] text-muted-foreground">{desc}</p>
+        ) : null}
       </div>
-      {action ? <div className={s.paneAction}>{action}</div> : null}
+      {action ? <div className="shrink-0 ml-auto">{action}</div> : null}
     </div>
   );
 }
@@ -247,15 +265,13 @@ function SettingHead({
   checked: boolean;
   onChange: (value: boolean) => void;
 }) {
-  // The label names the switch and makes the text a click target for it too. The rule cannot
-  // see that SwitchThemed renders a <button>, which is a labelable element.
   return (
-    <label className={s.settingHead}>
-      <span className={s.settingText}>
-        <span className={s.settingLabel}>{label}</span>
-        {hint ? <span className={s.settingHint}>{hint}</span> : null}
+    <label className="flex items-center gap-4 cursor-pointer">
+      <span className="flex flex-col gap-[3px] min-w-0">
+        <span className="text-[0.85rem] text-foreground">{label}</span>
+        {hint ? <span className="text-[0.72rem] text-muted-foreground">{hint}</span> : null}
       </span>
-      <span className={s.settingControl}>
+      <span className="flex shrink-0 ml-auto">
         <Switch checked={checked} onChange={onChange} />
       </span>
     </label>

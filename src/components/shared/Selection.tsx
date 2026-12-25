@@ -1,7 +1,4 @@
-import cx from 'clsx';
-import React from 'react';
-
-import s from './Selection.module.scss';
+import type * as React from 'react';
 
 type SelectionProps = {
   OptionComponent: (...args: any[]) => any;
@@ -16,12 +13,11 @@ export function Selection2({
   selectedIndex,
   onChange,
 }: SelectionProps) {
-  const inputCx = cx('visually-hidden', s.input);
   const onInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     onChange(e.target.value);
   };
   return (
-    <fieldset className={s.fieldset}>
+    <fieldset className="m-0 p-0 border-0 flex flex-wrap flex-row">
       {optionPropsList.map((props, idx) => {
         return (
           <label key={idx}>
@@ -32,9 +28,9 @@ export function Selection2({
               value={idx}
               aria-labelledby={'traffic chart type ' + idx}
               onChange={onInputChange}
-              className={inputCx}
+              className="peer sr-only"
             />
-            <div className={s.cnt}>
+            <div className="border border-transparent rounded cursor-pointer mb-[5px] peer-focus:border-ring peer-checked:border-ring">
               <OptionComponent {...props} />
             </div>
           </label>

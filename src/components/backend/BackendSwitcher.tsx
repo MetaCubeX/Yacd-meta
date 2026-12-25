@@ -1,15 +1,13 @@
-import cx from 'clsx';
+import { Check, ChevronsUpDown, Settings2 } from 'lucide-react';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
-import { LuCheck, LuChevronsUpDown, LuSettings2 } from 'react-icons/lu';
 import { Link } from 'react-router-dom';
 
 import { Popover } from '~/components/shared/Popover';
+import { cn } from '~/lib/utils';
 import { useBackendReachability } from '~/modules/backend/hooks';
 import type { ConnectionTestResult } from '~/modules/backend/utils';
 import type { ClashAPIConfig } from '~/types';
-
-import s from './BackendSwitcher.module.scss';
 
 const { useCallback, useState } = React;
 
@@ -22,7 +20,15 @@ type Props = {
   onSelect: (config: ClashAPIConfig) => void;
 };
 
-const statusClass = { checking: s.pending, connected: s.ok, unreachable: s.fail };
+const dotBaseClass = 'shrink-0 size-2 rounded-full';
+const statusClass = {
+  checking: 'bg-muted-foreground opacity-40',
+  connected: 'bg-success',
+  unreachable: 'bg-destructive',
+};
+
+const itemClass =
+  'w-full flex items-center gap-2.5 py-2 px-2.5 appearance-none border-0 rounded-lg bg-transparent text-foreground font-sans text-sm text-left no-underline cursor-pointer hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring focus-visible:-outline-offset-2';
 
 /** BackendSwitcher is the sidebar control that lists saved backends and switches between them. */
 export function BackendSwitcher({ apiConfigs, selectedIndex, status, onSelect }: Props) {
@@ -39,27 +45,32 @@ export function BackendSwitcher({ apiConfigs, selectedIndex, status, onSelect }:
       onClose={close}
       align="left"
       placement="top"
-      className={s.anchor}
+      className="flex w-full"
       label={t('switch_backend')}
       trigger={
         <button
           type="button"
-          className={cx(s.trigger, { [s.open]: isOpen })}
+          className={cn(
+            'flex-1 min-w-0 flex items-center gap-2 py-2 px-2.5 appearance-none border border-transparent rounded-[10px] bg-accent text-foreground font-sans text-sm cursor-pointer transition-[border-color] duration-150 hover:border-separator focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2',
+            isOpen && 'border-separator',
+          )}
           title={current?.baseURL}
           aria-label={t('switch_backend')}
           aria-haspopup="dialog"
           aria-expanded={isOpen}
           onClick={toggle}
         >
-          <span className={cx(s.dot, statusClass[status])} />
-          <span className={s.host}>{current ? displayHost(current.baseURL) : ''}</span>
-          <LuChevronsUpDown className={s.chevron} />
+          <span className={cn(dotBaseClass, statusClass[status])} />
+          <span className="flex-1 min-w-0 truncate text-left tabular-nums">
+            {current ? displayHost(current.baseURL) : ''}
+          </span>
+          <ChevronsUpDown className="shrink-0 size-4 text-muted-foreground" />
         </button>
       }
     >
-      <div className={s.menu}>
-        <div className={s.heading}>{t('switch_backend')}</div>
-        <ul className={s.list}>
+      <div className="w-[260px] max-w-full">
+        <div className="px-2.5 pb-1.5 text-xs text-muted-foreground">{t('switch_backend')}</div>
+        <ul className="m-0 p-0 list-none flex flex-col gap-0.5">
           {apiConfigs.map((config, idx) => {
             const isSelected = idx === selectedIndex;
             const result = results[idx];
@@ -67,29 +78,32 @@ export function BackendSwitcher({ apiConfigs, selectedIndex, status, onSelect }:
               <li key={config.baseURL + config.secret}>
                 <button
                   type="button"
-                  className={cx(s.item, { [s.selected]: isSelected })}
+                  className={cn(itemClass, isSelected && 'bg-node-active hover:bg-node-active')}
                   title={config.baseURL}
                   aria-current={isSelected ? 'true' : undefined}
                   onClick={() => (isSelected ? close() : onSelect(config))}
                 >
-                  <span className={cx(s.dot, statusDotClass(result))} />
-                  <span className={s.itemBody}>
-                    <span className={s.itemHost}>{displayHost(config.baseURL)}</span>
+                  <span className={cn(dotBaseClass, statusDotClass(result))} />
+                  <span className="flex-1 min-w-0 flex flex-col gap-0.5">
+                    <span className="truncate tabular-nums">{displayHost(config.baseURL)}</span>
                     <span
-                      className={cx(s.itemStatus, { [s.itemStatusFail]: result?.ok === false })}
+                      className={cn(
+                        'truncate text-xs text-muted-foreground',
+                        result?.ok === false && 'text-destructive',
+                      )}
                     >
                       {statusText(result, t)}
                     </span>
                   </span>
-                  {isSelected ? <LuCheck className={s.check} /> : null}
+                  {isSelected ? <Check className="shrink-0 size-4 text-primary" /> : null}
                 </button>
               </li>
             );
           })}
         </ul>
-        <div className={s.footer}>
-          <Link to="/backend" className={s.item} onClick={close}>
-            <LuSettings2 className={s.manageIcon} />
+        <div className="mt-1.5 pt-1.5 border-t border-separator">
+          <Link to="/backend" className={itemClass} onClick={close}>
+            <Settings2 className="shrink-0 size-4 text-muted-foreground" />
             {t('manage_backends')}
           </Link>
         </div>
@@ -104,8 +118,8 @@ function displayHost(baseURL: string) {
 }
 
 function statusDotClass(result: ConnectionTestResult | undefined) {
-  if (!result) return s.pending;
-  return result.ok ? s.ok : s.fail;
+  if (!result) return statusClass.checking;
+  return result.ok ? statusClass.connected : statusClass.unreachable;
 }
 
 function statusText(result: ConnectionTestResult | undefined, t: (key: string) => string) {

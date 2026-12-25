@@ -1,16 +1,10 @@
-import cx from 'clsx';
-import * as React from 'react';
+import { RotateCw } from 'lucide-react';
 
-import { RotateCw } from '~/components/shared/FeatherIcons';
-
-import s from './RotateIcon.module.scss';
+import { cn } from '~/lib/utils';
 
 export function RotateIcon({ isRotating }: { isRotating: boolean }) {
-  const cls = cx(s.rotate, {
-    [s.isRotating]: isRotating,
-  });
   return (
-    <span className={cls}>
+    <span className={cn('inline-flex', isRotating && 'animate-[spin_3s_linear_infinite]')}>
       <RotateCw width={16} />
     </span>
   );

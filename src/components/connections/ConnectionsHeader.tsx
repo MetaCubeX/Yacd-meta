@@ -1,7 +1,7 @@
+import { Layers, Pause, Play, SlidersVertical, X } from 'lucide-react';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { Layers, Pause, Play, Sliders, X } from '~/components/shared/FeatherIcons';
 import {
   HeaderActions,
   HeaderButton,
@@ -14,8 +14,7 @@ import {
   HeaderTitle,
   PageHeader,
 } from '~/components/shared/PageHeader';
-
-import s from './ConnectionsHeader.module.scss';
+import { cn } from '~/lib/utils';
 
 export type ConnTabKey = 'active' | 'closed';
 
@@ -74,14 +73,15 @@ export function ConnectionsHeader({
         />
       </HeaderTabs>
 
+      {/* 窄屏把操作钮提到第一行、搜索放到第二行 */}
       <HeaderSearch
-        className={`${headerSearchInlineClass} ${s.search}`}
+        className={cn(headerSearchInlineClass, 'max-[768px]:order-3')}
         value={filterKeyword}
         onChange={setFilterKeyword}
         placeholder={t('search_conns_placeholder')}
       />
 
-      <HeaderActions className={s.actions}>
+      <HeaderActions className="max-[768px]:order-1">
         <HeaderButton
           variant={isRefreshPaused ? 'paused' : 'ghost'}
           icon={isRefreshPaused ? <Play size={14} /> : <Pause size={14} />}
@@ -92,9 +92,11 @@ export function ConnectionsHeader({
         {isFiltering ? (
           <HeaderButton
             icon={
-              <span className={s.btnIconBadged}>
+              <span className="relative inline-flex items-center">
                 <X size={14} />
-                <span className={s.btnBadge}>F</span>
+                <span className="absolute -top-[5px] -right-1.5 min-w-3 h-3 px-0.5 rounded-md bg-destructive text-white text-[8px] font-bold leading-3 text-center">
+                  F
+                </span>
               </span>
             }
             label={t('close_filtered')}
@@ -110,7 +112,7 @@ export function ConnectionsHeader({
           onClick={onCloseAll}
         />
 
-        <span className={s.switcherTrigger} data-proxy-switcher-trigger>
+        <span className="contents" data-proxy-switcher-trigger>
           <HeaderIconButton
             icon={<Layers size={16} />}
             label={t('switch_group_node')}
@@ -121,14 +123,14 @@ export function ConnectionsHeader({
         </span>
 
         <HeaderIconButton
-          icon={<Sliders size={17} />}
+          icon={<SlidersVertical size={17} />}
           label={t('conn_settings')}
           onClick={onOpenSettings}
         />
       </HeaderActions>
 
       {/* 窄屏下强制换行，让搜索独占第二行 */}
-      <HeaderRowBreak className={s.rowBreak} />
+      <HeaderRowBreak className="max-[768px]:order-2" />
     </PageHeader>
   );
 }

@@ -1,4 +1,3 @@
-import cx from 'clsx';
 import * as React from 'react';
 
 import { GroupKindFilter } from '~/components/proxies/GroupKindFilter';
@@ -6,6 +5,7 @@ import { ProxiesHeader } from '~/components/proxies/ProxiesHeader';
 import { ProxiesSkeleton } from '~/components/proxies/ProxiesSkeleton';
 import { ProxyGroup } from '~/components/proxies/ProxyGroup';
 import { ProxyProvider } from '~/components/proxies/ProxyProvider';
+import { cn } from '~/lib/utils';
 import {
   useCollapseAll,
   useDelayMapping,
@@ -20,7 +20,16 @@ import {
 import { ProxiesAppConfig } from '~/modules/proxies/utils';
 import { ClashAPIConfig } from '~/types';
 
-import s0 from './Proxies.module.scss';
+export const proxiesPageClass = 'pb-8';
+export const proxiesGroupsContainerClass =
+  'px-8 py-4 flex flex-col gap-3 max-[1024px]:px-4 max-[1024px]:pt-3 max-[1024px]:pb-4 max-[768px]:gap-2 max-[768px]:px-3 max-[768px]:pt-2 max-[768px]:pb-3';
+export const proxiesDoubleColumnClass = 'min-[1200px]:flex-row min-[1200px]:items-start';
+// Single-column relies on column wrapper for gap and order; double-column uses display:contents below 1200px
+// so the container takes over flex ordering across both columns.
+export const proxiesColumnClass = 'flex flex-col gap-3 max-[768px]:gap-2';
+export const proxiesDoubleColumnItemClass = 'flex-1 min-w-0 max-[1199px]:contents';
+// Skip layout/paint for off-screen groups; `auto` retains last rendered height so scrolling does not jump.
+const groupWrapperClass = '[content-visibility:auto] [contain-intrinsic-size:auto_200px]';
 
 type Props = {
   collapsibleIsOpen: Record<string, boolean>;
@@ -87,9 +96,9 @@ function ProxiesContent({ collapsibleIsOpen, apiConfig, appConfig }: Props) {
     providerNames,
   );
 
-  const containerClassName = cx(s0.groupsContainer, {
-    [s0.doubleColumn]: appConfig.proxiesLayout === 'double',
-  });
+  const isDouble = appConfig.proxiesLayout === 'double';
+  const containerClassName = cn(proxiesGroupsContainerClass, isDouble && proxiesDoubleColumnClass);
+  const columnClassName = cn(proxiesColumnClass, isDouble && proxiesDoubleColumnItemClass);
 
   const content =
     activeTab === 'proxies' ? (
@@ -103,9 +112,9 @@ function ProxiesContent({ collapsibleIsOpen, apiConfig, appConfig }: Props) {
         ) : null}
         <div className={containerClassName}>
           {proxyGroups.map((column, i) => (
-            <div key={i} className={s0.column}>
+            <div key={i} className={columnClassName}>
               {column.map(({ name, i: originalIndex }) => (
-                <div className={s0.group} key={name} style={{ order: originalIndex }}>
+                <div className={groupWrapperClass} key={name} style={{ order: originalIndex }}>
                   <ProxyGroup
                     name={name}
                     delay={delay}
@@ -124,9 +133,9 @@ function ProxiesContent({ collapsibleIsOpen, apiConfig, appConfig }: Props) {
     ) : (
       <div className={containerClassName}>
         {providers.map((column, i) => (
-          <div key={i} className={s0.column}>
+          <div key={i} className={columnClassName}>
             {column.map(({ item, i: originalIndex }) => (
-              <div className={s0.group} key={item.name} style={{ order: originalIndex }}>
+              <div className={groupWrapperClass} key={item.name} style={{ order: originalIndex }}>
                 <ProxyProvider
                   name={item.name}
                   proxies={item.proxies}
@@ -149,7 +158,7 @@ function ProxiesContent({ collapsibleIsOpen, apiConfig, appConfig }: Props) {
     );
 
   return (
-    <div className={s0.page}>
+    <div className={proxiesPageClass}>
       <ProxiesHeader
         activeTab={activeTab}
         setActiveTab={setActiveTab}

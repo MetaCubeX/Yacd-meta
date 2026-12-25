@@ -1,18 +1,15 @@
+import { Zap } from 'lucide-react';
 import React from 'react';
 
 import Button from '~/components/shared/Button';
-import { Zap } from '~/components/shared/FeatherIcons';
 import Input from '~/components/shared/Input';
 import Loading from '~/components/shared/Loading';
 import SwitchThemed from '~/components/shared/SwitchThemed';
 import ToggleSwitch from '~/components/shared/ToggleSwitch';
+import { cn } from '~/lib/utils';
 
 const noop = () => {
   /* empty */
-};
-
-const paneStyle = {
-  padding: '20px 0',
 };
 
 const optionsRule = [
@@ -23,11 +20,11 @@ const optionsRule = [
 
 type PaneProps = {
   children: React.ReactNode;
-  style?: React.CSSProperties;
+  className?: string;
 };
 
-const Pane = ({ children, style }: PaneProps) => (
-  <div style={{ ...paneStyle, ...style }}>{children}</div>
+const Pane = ({ children, className }: PaneProps) => (
+  <div className={cn('py-5', className)}>{children}</div>
 );
 
 function useToggle(initialState = false) {
@@ -61,7 +58,7 @@ function StyleGuide() {
         <Button label="Test Latency" />
         <Button label="Button Plain" kind="minimal" />
       </Pane>
-      <Pane style={{ paddingLeft: 20 }}>
+      <Pane className="pl-5">
         <Loading />
       </Pane>
     </div>

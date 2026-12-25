@@ -1,10 +1,8 @@
-import cx from 'clsx';
 import * as React from 'react';
 
 import { keyCodes } from '~/misc/keycode';
 import { ProxyItem } from '~/store/types';
 
-import s0 from './Proxy.module.scss';
 import { ProxyLatency } from './ProxyLatency';
 
 const { memo, useMemo } = React;
@@ -104,9 +102,11 @@ export const ProxySmall = memo(function ProxySmall({
   return (
     <div
       title={title}
-      className={cx(s0.proxySmall, {
-        [s0.selectable]: isSelectable,
-      })}
+      className={
+        isSelectable
+          ? 'size-3 rounded-full shrink-0 cursor-pointer transition-transform duration-100 ease-in-out hover:scale-150'
+          : 'size-3 rounded-full shrink-0'
+      }
       style={dotStyle}
       onClick={doSelect}
       onKeyDown={handleKeyDown}
@@ -181,11 +181,15 @@ export const Proxy = memo(function Proxy({
   );
 
   const className = useMemo(() => {
-    return cx(s0.proxy, {
-      [s0.now]: now,
-      [s0.failed]: latency && latency.failed,
-      [s0.selectable]: isSelectable,
-    });
+    const parts = [
+      'p-[9px_11px] relative flex flex-col gap-[5px] min-w-0 rounded-[10px] border text-foreground transition-[border-color,background-color,box-shadow] duration-150 focus-visible:outline-none focus-visible:border-primary focus-visible:shadow-[0_0_0_3px_rgba(59,130,246,0.25)]',
+      now
+        ? 'bg-node-active border-primary shadow-[inset_0_0_0_1px_var(--color-focus-blue)]'
+        : 'bg-card border-border',
+    ];
+    if (latency?.failed) parts.push('opacity-50');
+    if (isSelectable) parts.push('cursor-pointer hover:border-primary');
+    return parts.join(' ');
   }, [isSelectable, now, latency]);
 
   const runLatencyTest = React.useCallback(() => {
@@ -203,15 +207,22 @@ export const Proxy = memo(function Proxy({
       onKeyDown={handleKeyDown}
       role={isSelectable ? 'menuitem' : ''}
     >
-      <div className={s0.topRow}>
-        <span className={s0.proxyName} title={name}>
+      <div className="flex items-center justify-between gap-2 min-w-0">
+        <span
+          className="text-[0.82rem] font-medium text-foreground-strong whitespace-nowrap overflow-hidden text-ellipsis min-w-0"
+          title={name}
+        >
           {name}
         </span>
-        {udpLabel ? <span className={s0.udpBadge}>{udpLabel}</span> : null}
+        {udpLabel ? (
+          <span className="shrink-0 font-mono text-[0.6rem] font-medium leading-none tracking-[0.02em] px-[5px] py-[3px] rounded-[5px] bg-badge text-badge-foreground">
+            {udpLabel}
+          </span>
+        ) : null}
       </div>
 
-      <div className={s0.bottomRow}>
-        <span className={s0.proxyType}>
+      <div className="flex items-center justify-between gap-2 min-w-0">
+        <span className="inline-flex items-center gap-1 text-[0.72rem] text-muted-foreground whitespace-nowrap overflow-hidden text-ellipsis min-w-0">
           {formatProxyType(proxy.type)}
           {proxy.tfo ? <TfoIcon /> : null}
         </span>

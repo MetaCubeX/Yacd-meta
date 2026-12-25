@@ -5,7 +5,7 @@ import Select from '~/components/shared/Select';
 import { useFontSettings } from '~/modules/fonts/hooks';
 import type { EmojiFont } from '~/store/fonts';
 
-import s0 from './Config.module.scss';
+const labelClass = 'pt-2.5 pb-2 text-[0.85rem] tracking-[0.5px] uppercase text-muted-foreground';
 
 /** 面板字体和 emoji 字体两项设置，渲染成配置页网格里的两格 */
 export function FontSettings() {
@@ -20,7 +20,7 @@ export function FontSettings() {
   return (
     <>
       <div>
-        <div className={s0.label}>{t('panel_font')}</div>
+        <div className={labelClass}>{t('panel_font')}</div>
         <Input
           name="ui-font"
           autoComplete="off"
@@ -29,11 +29,13 @@ export function FontSettings() {
           placeholder={t('font_system_default')}
           onChange={(e) => setUiFont(e.target.value)}
         />
-        {uiFontMissing ? <p className={s0.fieldHint}>{t('font_not_found')}</p> : null}
+        {uiFontMissing ? (
+          <p className="mt-1.5 mb-0 text-[0.8rem] text-warn">{t('font_not_found')}</p>
+        ) : null}
       </div>
 
       <div>
-        <div className={s0.label}>{t('emoji_font')}</div>
+        <div className={labelClass}>{t('emoji_font')}</div>
         <Select
           options={emojiOptions}
           selected={emojiFont}

@@ -1,11 +1,10 @@
-import cx from 'clsx';
+import { ChevronRight, Filter, Pin, PinOff, Search, X, Zap } from 'lucide-react';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
-import { LuPin, LuPinOff } from 'react-icons/lu';
 
-import { ChevronRight, Filter, Search, X, Zap } from '~/components/shared/FeatherIcons';
 import { useMediaQuery } from '~/hooks/useMediaQuery';
 import { useVersionNoSuspense } from '~/hooks/useVersion';
+import { cn } from '~/lib/utils';
 import {
   useDelayMapping,
   useResumeAutomaticSelection,
@@ -25,8 +24,6 @@ import {
 import { FormattedConn } from '~/store/connections';
 import { DelayMapping, ProxiesMapping, ProxyItem } from '~/store/types';
 import { ClashAPIConfig } from '~/types';
-
-import s from './ProxySwitcherOverlay.module.scss';
 
 const { memo, useCallback, useEffect, useMemo, useRef, useState } = React;
 
@@ -65,6 +62,15 @@ function formatUdpLabel(udp: boolean, xudp?: boolean) {
   if (!udp) return '';
   return xudp ? 'XUDP' : 'UDP';
 }
+
+const emptyClass =
+  'flex items-center justify-center py-7 px-4 text-[0.8rem] text-muted-foreground text-center';
+
+const iconActionBaseClass =
+  'inline-flex items-center justify-center shrink-0 size-8 p-0 rounded-lg border border-border bg-secondary text-muted-foreground cursor-pointer transition-[border-color,color,background-color] duration-150 ease-in-out hover:not-disabled:not-aria-disabled:border-primary hover:not-disabled:not-aria-disabled:text-primary focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-1 disabled:opacity-55 disabled:cursor-default aria-disabled:opacity-55 aria-disabled:cursor-default';
+
+const actionPillBaseClass =
+  'inline-flex items-center gap-1 h-6 px-2 rounded-[7px] border border-border bg-secondary text-muted-foreground font-[inherit] text-[0.72rem] font-medium whitespace-nowrap cursor-pointer transition-[border-color,background-color,color] duration-150 ease-in-out hover:border-primary hover:text-foreground-strong focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-1';
 
 type NodeListProps = {
   group: ProxyItem;
@@ -112,7 +118,7 @@ const SwitcherNodeList = memo(function SwitcherNodeList({
   }, [groupByProvider, members, proxies]);
 
   if (members.length === 0) {
-    return <div className={s.empty}>{t('switcher_no_nodes')}</div>;
+    return <div className={emptyClass}>{t('switcher_no_nodes')}</div>;
   }
 
   const renderRow = (name: string) => {
@@ -132,10 +138,11 @@ const SwitcherNodeList = memo(function SwitcherNodeList({
         key={name}
         role="button"
         tabIndex={0}
-        className={cx(s.nodeRow, {
-          [s.nodeRowActive]: isNow,
-          [s.nodeRowDisabled]: isResuming,
-        })}
+        className={cn(
+          'flex items-center justify-between gap-2 py-2 px-2.5 rounded-[10px] border border-border bg-secondary cursor-pointer select-none transition-[border-color,background-color] duration-[140ms] ease-in-out hover:border-[var(--card-hover-border-lightness)] focus-visible:outline-2 focus-visible:outline-ring focus-visible:-outline-offset-1',
+          isNow && 'border-primary bg-node-active hover:border-primary',
+          isResuming && 'opacity-65 cursor-default',
+        )}
         onClick={() => {
           if (!isResuming) onSelectNode(name);
         }}
@@ -146,26 +153,42 @@ const SwitcherNodeList = memo(function SwitcherNodeList({
           }
         }}
       >
-        <div className={s.nodeMain}>
-          <div className={s.nodeTop}>
+        <div className="flex flex-col gap-0.5 min-w-0 flex-1">
+          <div className="flex items-center gap-1.5 min-w-0">
             <span
-              className={s.nodeDot}
+              className="shrink-0 size-[7px] rounded-full"
               style={{ background: isNow ? 'var(--color-focus-blue)' : color }}
               aria-hidden
             />
-            <span className={s.nodeName} title={name}>
+            <span
+              className={cn(
+                'text-[0.8rem] font-medium truncate',
+                isNow ? 'text-primary' : 'text-foreground-strong',
+              )}
+              title={name}
+            >
               {name}
             </span>
             {isNow && group.fixed === name ? (
-              <LuPin className={s.nodeFixedIcon} title={t('group_fixed')} aria-hidden />
+              <span
+                className="inline-flex shrink-0 text-accent-soft-foreground"
+                title={t('group_fixed')}
+                aria-hidden
+              >
+                <Pin size={11} />
+              </span>
             ) : null}
           </div>
           {proxy ? (
-            <div className={s.nodeSub}>
-              <span className={s.nodeType}>{formatProxyType(proxy.type)}</span>
-              {udpLabel ? <span className={s.udpBadge}>{udpLabel}</span> : null}
+            <div className="flex items-center gap-1.5 pl-[13px] min-w-0 text-[0.7rem] text-muted-foreground">
+              <span className="shrink-0">{formatProxyType(proxy.type)}</span>
+              {udpLabel ? (
+                <span className="shrink-0 py-px px-1 rounded bg-badge text-badge-foreground text-[0.64rem] font-semibold leading-[1.2]">
+                  {udpLabel}
+                </span>
+              ) : null}
               {isGroupMember && proxy.now ? (
-                <span className={s.nodeTarget} title={proxy.now}>
+                <span className="truncate" title={proxy.now}>
                   › {proxy.now}
                 </span>
               ) : null}
@@ -173,11 +196,11 @@ const SwitcherNodeList = memo(function SwitcherNodeList({
           ) : null}
         </div>
 
-        <div className={s.nodeRight}>
+        <div className="flex items-center gap-1 shrink-0">
           {canDrill ? (
             <button
               type="button"
-              className={s.drillBtn}
+              className="inline-flex items-center justify-center size-6 p-0 border-0 rounded-md bg-transparent text-muted-foreground cursor-pointer hover:bg-accent hover:text-primary focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-1"
               title={t('switcher_enter_group', { group: name })}
               aria-label={t('switcher_enter_group', { group: name })}
               onClick={(e) => {
@@ -192,7 +215,10 @@ const SwitcherNodeList = memo(function SwitcherNodeList({
 
           <button
             type="button"
-            className={cx(s.latencyBtn, { [s.latencyMuted]: !hasDelay && !isTesting })}
+            className={cn(
+              'py-[3px] px-1.5 border-0 rounded-md bg-transparent font-mono text-[0.72rem] font-medium tabular-nums whitespace-nowrap cursor-pointer hover:not-disabled:bg-accent disabled:cursor-default focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-1',
+              !hasDelay && !isTesting && 'text-muted-foreground opacity-65',
+            )}
             style={hasDelay ? { color } : undefined}
             disabled={!canTest || isTesting}
             title={canTest ? t('Test Latency') : undefined}
@@ -210,15 +236,17 @@ const SwitcherNodeList = memo(function SwitcherNodeList({
   };
 
   return (
-    <div className={s.nodeList}>
+    <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain pt-2.5 px-3 pb-3 flex flex-col gap-1.5 [scrollbar-width:thin] [scrollbar-color:var(--color-card-border)_transparent]">
       {sections.map(({ label, names }) => (
         <React.Fragment key={label}>
           {label ? (
-            <div className={s.providerHeader}>
-              <span className={s.providerName} title={label}>
+            <div className="flex items-center justify-between gap-2 pt-1.5 pb-0.5 px-0.5 first:pt-0 text-[0.7rem] font-semibold text-muted-foreground">
+              <span className="min-w-0 truncate" title={label}>
                 {label}
               </span>
-              <span className={s.providerQty}>{t('node_qty', { n: names.length })}</span>
+              <span className="shrink-0 font-medium opacity-75">
+                {t('node_qty', { n: names.length })}
+              </span>
             </div>
           ) : null}
           {names.map(renderRow)}
@@ -426,20 +454,31 @@ export default function ProxySwitcherOverlay({
 
   return (
     <>
-      <div ref={backdropRef} className={s.backdrop} onClick={onClose} aria-hidden />
+      <div
+        ref={backdropRef}
+        className="hidden max-[768px]:block max-[768px]:fixed max-[768px]:inset-0 max-[768px]:z-[149] max-[768px]:bg-[rgba(15,23,42,0.4)] max-[768px]:backdrop-blur-[2px] max-[768px]:transition-opacity max-[768px]:duration-160 max-[768px]:ease-in-out max-[768px]:starting:opacity-0 motion-reduce:transition-none"
+        onClick={onClose}
+        aria-hidden
+      />
       <aside
         ref={panelRef}
-        className={s.panel}
+        className="absolute top-2.5 right-2.5 bottom-2.5 z-[18] flex flex-col w-[332px] max-w-[calc(100%-20px)] rounded-[14px] bg-card border border-border shadow-popover overflow-hidden transition-[opacity,translate] duration-160 ease-out starting:opacity-0 starting:translate-x-3 motion-reduce:transition-none max-[768px]:fixed max-[768px]:top-auto max-[768px]:left-2.5 max-[768px]:right-2.5 max-[768px]:bottom-[max(10px,env(safe-area-inset-bottom))] max-[768px]:z-[150] max-[768px]:w-auto max-[768px]:max-w-none max-[768px]:h-[min(76vh,560px)] max-[768px]:rounded-2xl max-[768px]:duration-[180ms] max-[768px]:starting:translate-x-0 max-[768px]:starting:translate-y-4"
         role={isMobile ? 'dialog' : 'complementary'}
         aria-modal={isMobile ? 'true' : undefined}
         aria-label={t('switch_group_node')}
       >
-        <div className={s.header}>
-          <span className={s.title}>{t('switch_group_node')}</span>
-          {group?.type ? <span className={s.typeBadge}>{group.type}</span> : null}
+        <div className="flex items-center gap-2 shrink-0 py-3 px-3.5 bg-secondary border-b border-border">
+          <span className="text-[0.88rem] font-semibold text-foreground-strong truncate">
+            {t('switch_group_node')}
+          </span>
+          {group?.type ? (
+            <span className="shrink-0 py-[3px] px-1.5 rounded-md bg-badge text-badge-foreground text-[0.68rem] font-medium leading-none">
+              {group.type}
+            </span>
+          ) : null}
           <button
             type="button"
-            className={s.closeBtn}
+            className="inline-flex items-center justify-center ml-auto shrink-0 size-[26px] p-0 border-0 rounded-full bg-badge text-muted-foreground cursor-pointer hover:bg-accent hover:text-foreground-strong focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-1"
             onClick={onClose}
             aria-label={t('close')}
             title={t('close')}
@@ -449,48 +488,58 @@ export default function ProxySwitcherOverlay({
         </div>
 
         {isLoading && switchableGroupList.length === 0 ? (
-          <div className={s.empty}>{t('switcher_loading')}</div>
+          <div className={emptyClass}>{t('switcher_loading')}</div>
         ) : switchableGroupList.length === 0 || !group ? (
-          <div className={s.empty}>{t('switcher_no_groups')}</div>
+          <div className={emptyClass}>{t('switcher_no_groups')}</div>
         ) : (
           <>
-            <div className={s.controls}>
+            <div className="flex flex-col gap-2.5 shrink-0 py-3 px-3.5 border-b border-separator">
               {chainContext && breadcrumbHops ? (
-                <div className={s.chainBox}>
-                  <div className={s.chainMeta}>
-                    <span className={s.chainHost} title={chainContext.host}>
+                <div className="flex flex-col gap-1.5">
+                  <div className="flex items-center justify-between gap-2 text-[0.72rem] text-muted-foreground">
+                    <span className="min-w-0 truncate" title={chainContext.host}>
                       {chainContext.host}
                     </span>
                     <button
                       type="button"
-                      className={s.clearContextBtn}
+                      className="shrink-0 p-0 border-0 bg-transparent font-[inherit] text-muted-foreground cursor-pointer hover:text-foreground-strong"
                       onClick={onClearChainContext}
                     >
                       {t('Clear')}
                     </button>
                   </div>
-                  <div className={s.breadcrumb}>
+                  <div className="flex flex-wrap items-center gap-1">
                     {breadcrumbHops.map((hop, idx) => {
                       const canClick = switchableGroups.has(hop);
                       const isCurrent = hop === selectedGroup;
                       return (
                         <React.Fragment key={`${hop}-${idx}`}>
                           {idx > 0 ? (
-                            <span className={s.crumbSep} aria-hidden>
+                            <span
+                              className="text-[0.72rem] text-muted-foreground opacity-60"
+                              aria-hidden
+                            >
                               ›
                             </span>
                           ) : null}
                           {canClick ? (
                             <button
                               type="button"
-                              className={cx(s.crumbBtn, { [s.crumbBtnActive]: isCurrent })}
+                              className={cn(
+                                'max-w-[150px] py-[3px] px-2 rounded-[7px] border border-border bg-secondary text-muted-foreground font-[inherit] text-[0.74rem] font-medium truncate cursor-pointer transition-[border-color,background-color,color] duration-150 ease-in-out hover:border-primary hover:text-foreground-strong focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-1',
+                                isCurrent &&
+                                  'border-primary bg-accent-soft text-accent-soft-foreground hover:text-accent-soft-foreground',
+                              )}
                               title={hop}
                               onClick={() => onSelectGroup(hop)}
                             >
                               {hop}
                             </button>
                           ) : (
-                            <span className={s.crumbText} title={hop}>
+                            <span
+                              className="max-w-[140px] py-[3px] px-1 text-[0.74rem] text-muted-foreground truncate"
+                              title={hop}
+                            >
                               {hop}
                             </span>
                           )}
@@ -501,9 +550,9 @@ export default function ProxySwitcherOverlay({
                 </div>
               ) : null}
 
-              <div className={s.groupRow}>
+              <div className="flex items-center gap-1.5">
                 <select
-                  className={s.groupSelect}
+                  className="yacd-select flex-1 min-w-0 h-8 pl-2.5 pr-7 appearance-none rounded-lg border border-border bg-secondary [background-position:right_10px_center] text-foreground-strong font-[inherit] text-[0.8rem] font-medium outline-none cursor-pointer hover:border-primary focus:border-primary [&_optgroup]:text-[0.72rem] [&_optgroup]:text-muted-foreground"
                   value={selectedGroup}
                   onChange={handleGroupSelectChange}
                   aria-label={t('proxy_groups')}
@@ -539,7 +588,11 @@ export default function ProxySwitcherOverlay({
                 {canResumeAutomaticSelection ? (
                   <button
                     type="button"
-                    className={cx(s.iconAction, s.fixedPin)}
+                    data-interactive={!isResumeBlocked || undefined}
+                    className={cn(
+                      iconActionBaseClass,
+                      'group border-transparent bg-accent-soft text-accent-soft-foreground',
+                    )}
                     title={t('group_fixed_resume_tip', { name: group.fixed })}
                     aria-label={t('group_fixed_resume_tip', { name: group.fixed })}
                     aria-disabled={isResumeBlocked}
@@ -548,18 +601,32 @@ export default function ProxySwitcherOverlay({
                       if (!isResumeBlocked) resumeAutomaticSelection(selectedGroup);
                     }}
                   >
-                    <LuPin className={s.pinIcon} aria-hidden />
-                    <LuPinOff className={s.pinOffIcon} aria-hidden />
+                    <Pin
+                      size={14}
+                      className="group-data-[interactive]:group-hover:hidden"
+                      aria-hidden
+                    />
+                    <PinOff
+                      size={14}
+                      className="hidden group-data-[interactive]:group-hover:block"
+                      aria-hidden
+                    />
                   </button>
                 ) : group.fixed ? (
-                  <span className={s.fixedBadge} title={t('group_fixed_tip')}>
+                  <span
+                    className="shrink-0 py-1 px-[7px] rounded-md bg-accent-soft text-accent-soft-foreground text-[0.68rem] font-medium leading-none cursor-help"
+                    title={t('group_fixed_tip')}
+                  >
                     {t('group_fixed')}
                   </span>
                 ) : null}
 
                 <button
                   type="button"
-                  className={cx(s.iconAction, { [s.iconActionBusy]: isTestingLatency })}
+                  className={cn(
+                    iconActionBaseClass,
+                    isTestingLatency && 'border-primary text-primary animate-pulse',
+                  )}
                   title={t('Test Latency')}
                   aria-label={t('Test Latency')}
                   disabled={isTestingLatency}
@@ -569,10 +636,17 @@ export default function ProxySwitcherOverlay({
                 </button>
               </div>
 
-              <div className={s.metaRow}>
-                <span className={s.nowRoute} title={resolvedRoute ?? undefined}>
-                  <span className={s.nowDot} style={{ background: nowLatencyColor }} aria-hidden />
-                  <span className={s.nowText}>
+              <div className="flex items-center justify-between gap-2 min-h-6">
+                <span
+                  className="inline-flex items-center gap-1.5 min-w-0 text-[0.75rem] text-muted-foreground"
+                  title={resolvedRoute ?? undefined}
+                >
+                  <span
+                    className="shrink-0 size-2 rounded-full"
+                    style={{ background: nowLatencyColor }}
+                    aria-hidden
+                  />
+                  <span className="truncate">
                     {resolvedRoute ?? '-'}
                     {typeof nowLatency?.number === 'number' && nowLatency.number > 0
                       ? ` · ${nowLatency.number} ms`
@@ -580,11 +654,15 @@ export default function ProxySwitcherOverlay({
                   </span>
                 </span>
 
-                <div className={s.metaActions}>
+                <div className="flex items-center gap-1.5 shrink-0">
                   {canFilterByGroup ? (
                     <button
                       type="button"
-                      className={cx(s.actionPill, { [s.actionPillActive]: isFilteringThisGroup })}
+                      className={cn(
+                        actionPillBaseClass,
+                        isFilteringThisGroup &&
+                          'border-primary bg-accent-soft text-accent-soft-foreground hover:text-accent-soft-foreground',
+                      )}
                       aria-pressed={isFilteringThisGroup}
                       onClick={() => onToggleFilterByGroup(selectedGroup)}
                     >
@@ -596,7 +674,10 @@ export default function ProxySwitcherOverlay({
                   {staleConns.length > 0 ? (
                     <button
                       type="button"
-                      className={cx(s.actionPill, s.actionPillDanger)}
+                      className={cn(
+                        actionPillBaseClass,
+                        'border-transparent bg-destructive-soft text-destructive hover:border-destructive hover:text-destructive',
+                      )}
                       onClick={() => onCloseConns(staleConns)}
                     >
                       {t('switcher_close_stale', { count: staleConns.length })}
@@ -606,11 +687,15 @@ export default function ProxySwitcherOverlay({
               </div>
             </div>
 
-            <div className={s.searchBar}>
-              <Search size={13} className={s.searchIcon} aria-hidden />
+            <div className="relative flex items-center shrink-0 py-2.5 px-3.5 border-b border-separator">
+              <Search
+                size={13}
+                className="absolute left-6 text-muted-foreground pointer-events-none"
+                aria-hidden
+              />
               <input
                 type="text"
-                className={s.searchInput}
+                className="w-full h-8 pl-[30px] pr-7 rounded-lg border border-border bg-secondary text-foreground font-[inherit] text-[0.78rem] outline-none placeholder:text-muted-foreground placeholder:opacity-75 focus:border-ring"
                 value={searchText}
                 onChange={(e) => setSearchText(e.target.value)}
                 placeholder={t('switcher_search_nodes')}
@@ -619,7 +704,7 @@ export default function ProxySwitcherOverlay({
               {searchText ? (
                 <button
                   type="button"
-                  className={s.searchClear}
+                  className="absolute right-5 inline-flex items-center justify-center size-5 p-0 border-0 rounded-full bg-transparent text-muted-foreground cursor-pointer hover:bg-accent hover:text-foreground-strong"
                   aria-label={t('Clear')}
                   onClick={() => setSearchText('')}
                 >

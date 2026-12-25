@@ -4,8 +4,6 @@ import Modal from '~/components/shared/Modal';
 import { ThemeSwitcher } from '~/components/shared/ThemeSwitcher';
 import { DOES_NOT_SUPPORT_FETCH, errors } from '~/misc/errors';
 
-import s0 from './APIDiscovery.module.scss';
-
 type Props = {
   isOpen: boolean;
   onRequestClose: () => void;
@@ -23,15 +21,16 @@ export default function APIDiscovery({ isOpen, onRequestClose, children }: Props
   return (
     <Modal
       isOpen={isOpen}
-      className={s0.content}
-      overlayClassName={s0.overlay}
+      className="fixed inset-0 translate-x-0 translate-y-0 bg-transparent p-0 rounded-none! shadow-none! flex justify-center overflow-y-auto"
+      overlayClassName="bg-background"
       shouldCloseOnOverlayClick={false}
       shouldCloseOnEsc={false}
       onRequestClose={onRequestClose}
     >
-      <div className={s0.container}>{children}</div>
+      {/* Full width so APIConfig's max-w-full resolves against the viewport instead of shrinking and overflowing left on narrow screens */}
+      <div className="relative w-full box-border px-5 max-[30em]:px-4">{children}</div>
 
-      <div className={s0.fixed}>
+      <div className="fixed bottom-0 right-0 p-4">
         <ThemeSwitcher />
       </div>
     </Modal>

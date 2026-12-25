@@ -1,6 +1,6 @@
 import React, { useCallback, useMemo } from 'react';
 
-import s0 from './ToggleSwitch.module.scss';
+import { cn } from '~/lib/utils';
 
 type Props = {
   options: Array<{ label: string; value: string }>;
@@ -20,7 +20,6 @@ function ToggleSwitch({ options, value, name, onChange }: Props) {
       } else if (idx > -1) {
         return w;
       }
-      // value 对不上任何一项时 idxSelected 是 -1，滑块宽度按 0 算
       return 0;
     },
     [options],
@@ -34,16 +33,21 @@ function ToggleSwitch({ options, value, name, onChange }: Props) {
   }, [idxSelected, getPortionPercentage]);
 
   return (
-    <div className={s0.ToggleSwitch}>
-      <div className={s0.slider} style={sliderStyle} />
+    <div className="select-none rounded border border-[#525252] text-foreground bg-toggle-bg flex relative outline-none focus:border-ring">
+      <div
+        className="z-1 absolute block left-0 h-full transition-[left] duration-200 ease-out bg-toggle-selected"
+        style={sliderStyle}
+      />
       {options.map((o, idx) => {
         const id = `${name}-${o.label}`;
-        const className = idx === 0 ? '' : 'border-left';
         return (
           <label
             htmlFor={id}
             key={id}
-            className={className}
+            className={cn(
+              'z-2 relative flex items-center justify-center py-2.5 cursor-pointer',
+              idx > 0 && 'border-l border-[#555]',
+            )}
             style={{
               width: getPortionPercentage(idx) + '%',
             }}
@@ -55,6 +59,7 @@ function ToggleSwitch({ options, value, name, onChange }: Props) {
               value={o.value}
               checked={value === o.value}
               onChange={onChange}
+              className="absolute left-0 opacity-0"
             />
             <div>{o.label}</div>
           </label>

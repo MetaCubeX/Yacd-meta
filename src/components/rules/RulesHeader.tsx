@@ -14,7 +14,9 @@ import { TextFilter } from '~/components/shared/TextFilter';
 import type { RulesTabKey } from '~/modules/rules/utils';
 import { ruleFilterText } from '~/store/rules';
 
-import s from './RulesHeader.module.scss';
+// On narrow screens, lift actions onto row 1 and push search (flex-basis: 100%) to row 2.
+export const rulesHeaderActionsClass = 'max-[1024px]:order-1';
+export const rulesHeaderSearchClass = 'max-[1024px]:order-2';
 
 type Props = {
   activeTab: RulesTabKey;
@@ -61,13 +63,13 @@ export function RulesHeader({
         ) : null}
       </HeaderTabs>
 
-      <HeaderSearch className={s.search}>
+      <HeaderSearch className={rulesHeaderSearchClass}>
         <TextFilter textAtom={ruleFilterText} placeholder={t('search_rules_placeholder')} />
       </HeaderSearch>
 
       {/* 和代理页一致：更新全部只在提供商标签页出现 */}
       {activeTab === 'providers' && providerCount > 0 ? (
-        <HeaderActions className={s.actions}>
+        <HeaderActions className={rulesHeaderActionsClass}>
           <HeaderButton
             variant="primary"
             icon={<RotateIcon isRotating={isUpdatingProviders} />}

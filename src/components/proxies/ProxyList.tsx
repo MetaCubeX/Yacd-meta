@@ -1,4 +1,3 @@
-import cx from 'clsx';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -6,7 +5,9 @@ import { getProxyLatency } from '~/modules/proxies/utils';
 import { DelayMapping, ProxiesMapping } from '~/store/types';
 
 import { Proxy, ProxySmall } from './Proxy';
-import s from './ProxyList.module.scss';
+
+const detailGridBaseClass =
+  'grid gap-2 grid-cols-[repeat(auto-fill,minmax(180px,1fr))] max-[480px]:grid-cols-[repeat(auto-fill,minmax(140px,1fr))]';
 
 type ProxyListProps = {
   all: string[];
@@ -33,7 +34,7 @@ export function ProxyList({
   const proxyNames = all;
 
   return (
-    <div className={cx(s.list, s.detail)}>
+    <div className={`${detailGridBaseClass} mt-3`}>
       {proxyNames.map((proxyName) => {
         const proxy = proxies[proxyName] || {
           name: proxyName,
@@ -70,7 +71,7 @@ export function ProxyListSummaryView({
   itemOnTapCallback,
 }: ProxyListProps) {
   return (
-    <div className={cx(s.list, s.summary)}>
+    <div className="flex flex-nowrap gap-[5px] items-center">
       {all.map((proxyName) => {
         const proxy = proxies[proxyName] || {
           name: proxyName,
@@ -121,14 +122,14 @@ export function ProxyListGroupedByProvider({
   return (
     <div>
       {groups.map(({ label, names }) => (
-        <div key={label} className={s.providerGroup}>
+        <div key={label} className="mt-3">
           {label ? (
-            <div className={s.providerLabel}>
+            <div className="flex items-center justify-between gap-2 text-[0.72rem] font-semibold text-muted-foreground">
               <span>{label}</span>
-              <span className={s.providerQty}>{t('node_qty', { n: names.length })}</span>
+              <span className="font-mono font-normal">{t('node_qty', { n: names.length })}</span>
             </div>
           ) : null}
-          <div className={cx(s.list, s.detail)}>
+          <div className={`${detailGridBaseClass} mt-1.5`}>
             {names.map((proxyName) => {
               const proxy = proxies[proxyName] || {
                 name: proxyName,

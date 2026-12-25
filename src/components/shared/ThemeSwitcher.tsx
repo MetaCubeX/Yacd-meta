@@ -1,28 +1,27 @@
-import { domAnimation, LazyMotion, m } from 'framer-motion';
 import { useAtomValue } from 'jotai';
+import { Contrast, Moon, Sun } from 'lucide-react';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Tooltip } from '~/components/shared/Tooltip';
 import { switchTheme, themeAtom } from '~/store/app';
 
-import s from './ThemeSwitcher.module.scss';
-
 export function ThemeSwitcher() {
   const theme = useAtomValue(themeAtom);
   const { t } = useTranslation();
 
   const themeIcon = React.useMemo(() => {
+    const cls = 'animate-[yacd-theme-in_0.35s_ease-out] motion-reduce:animate-none';
     switch (theme) {
       case 'dark':
-        return <MoonA />;
+        return <Moon key="dark" size={20} className={cls} />;
       case 'auto':
-        return <Auto />;
+        return <Contrast key="auto" size={20} className={cls} />;
       case 'light':
-        return <Sun />;
+        return <Sun key="light" size={20} className={cls} />;
       default:
         console.assert(false, 'Unknown theme');
-        return <MoonA />;
+        return <Moon key="fallback" size={20} className={cls} />;
     }
   }, [theme]);
 
@@ -32,102 +31,25 @@ export function ThemeSwitcher() {
   );
 
   return (
-    <Tooltip label={t('switch_theme')} aria-label={'switch theme'}>
-      <div className={s.themeSwitchContainer}>
-        <span className={s.iconWrapper}>{themeIcon}</span>
-        <select value={theme} onChange={onChange}>
+    <Tooltip label={t('switch_theme')} aria-label="switch theme">
+      <div className="group relative flex items-center justify-center size-10 rounded-full border border-transparent bg-[var(--color-bg-sidebar)] has-[:focus-visible]:border-ring overflow-hidden">
+        <span
+          className="pointer-events-none flex items-center justify-center p-[5px] text-foreground transition-opacity group-hover:opacity-60"
+          aria-hidden
+        >
+          {themeIcon}
+        </span>
+        <select
+          value={theme}
+          onChange={onChange}
+          aria-label={t('switch_theme')}
+          className="absolute inset-0 size-full cursor-pointer opacity-0 [&_option]:bg-[var(--color-bg-sidebar)] [&_option]:text-foreground"
+        >
           <option value="auto">Auto</option>
           <option value="dark">Dark</option>
           <option value="light">Light</option>
         </select>
       </div>
     </Tooltip>
-  );
-}
-
-function MoonA() {
-  return (
-    <LazyMotion features={domAnimation}>
-      <svg
-        xmlns="http://www.w3.org/2000/svg"
-        width="20"
-        height="20"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      >
-        <m.path
-          d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"
-          initial={{ rotate: -30 }}
-          animate={{ rotate: 0 }}
-          transition={{ duration: 0.7 }}
-        />
-      </svg>
-    </LazyMotion>
-  );
-}
-
-function Sun() {
-  return (
-    <LazyMotion features={domAnimation}>
-      <svg
-        xmlns="http://www.w3.org/2000/svg"
-        width="20"
-        height="20"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      >
-        <circle cx="12" cy="12" r="5"></circle>
-        <m.g initial={{ scale: 0.7 }} animate={{ scale: 1 }} transition={{ duration: 0.5 }}>
-          <line x1="12" y1="1" x2="12" y2="3"></line>
-          <line x1="12" y1="21" x2="12" y2="23"></line>
-          <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
-          <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
-          <line x1="1" y1="12" x2="3" y2="12"></line>
-          <line x1="21" y1="12" x2="23" y2="12"></line>
-          <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
-          <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
-        </m.g>
-      </svg>
-    </LazyMotion>
-  );
-}
-
-function Auto() {
-  return (
-    <LazyMotion features={domAnimation}>
-      <svg
-        xmlns="http://www.w3.org/2000/svg"
-        width="20"
-        height="20"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      >
-        <circle cx="12" cy="12" r="11" />
-        <clipPath id="cut-off-bottom">
-          <m.rect
-            x="12"
-            y="0"
-            width="12"
-            height="24"
-            initial={{ rotate: -30 }}
-            animate={{ rotate: 0 }}
-            transition={{ duration: 0.7 }}
-          />
-        </clipPath>
-        <circle cx="12" cy="12" r="6" clipPath="url(#cut-off-bottom)" fill="currentColor" />
-      </svg>
-    </LazyMotion>
   );
 }

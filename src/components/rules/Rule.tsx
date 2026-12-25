@@ -1,27 +1,51 @@
-import cx from 'clsx';
 import { formatDistanceToNow } from 'date-fns';
+import { FileText, Globe, Hash, Link, Shield, Zap } from 'lucide-react';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { RuleExtra } from '~/api/rules';
-import { FileText, Globe, Hash, Link, Shield, Zap } from '~/components/shared/FeatherIcons';
 import { Skeleton, SkeletonText } from '~/components/shared/Skeleton';
 import SwitchThemed from '~/components/shared/SwitchThemed';
+import { cn } from '~/lib/utils';
 import { getDateFnsLocale } from '~/misc/date-locale';
 import { useToggleRuleDisabled } from '~/modules/rules/hooks';
 import {
   isLogicPayload,
   ruleFunnel,
   tokenizeLogicPayload,
+  type PayloadTokenKind,
   type RuleProviderIndex,
 } from '~/modules/rules/utils';
 import { ClashAPIConfig } from '~/types';
 
-import s from './Rule.module.scss';
-
 const proxyColor: Record<string, string> = {
   DIRECT: '#f5bc41',
   REJECT: '#cb3166',
+};
+
+// Shared grid layout for Rule, RuleListHeader, and RuleSkeleton.
+// Row heights are fixed by RULE_ROW_HEIGHT / RULE_ROW_HEIGHT_NARROW; keep row count in sync.
+const ruleGridClass =
+  'grid grid-cols-[36px_32px_128px_minmax(0,1fr)_minmax(120px,200px)_240px] max-[1200px]:grid-cols-[36px_28px_110px_minmax(0,1fr)_130px_150px] max-[768px]:grid-cols-[24px_auto_minmax(0,1fr)_auto_auto] max-[768px]:content-center max-[768px]:gap-y-1.5 max-[768px]:gap-x-2.5 max-[768px]:px-3 items-center gap-x-3 h-full px-[18px] text-xs transition-colors duration-150';
+
+const switchAreaClass =
+  'col-start-1 row-start-1 max-[768px]:col-start-5 max-[768px]:row-start-1 max-[768px]:row-span-2 flex items-center';
+const indexAreaClass =
+  'col-start-2 row-start-1 max-[768px]:col-start-1 max-[768px]:row-start-1 max-[768px]:row-span-2 max-[768px]:self-start max-[768px]:pt-0.5 max-[768px]:text-left text-muted-foreground text-[0.68rem] font-mono opacity-60 text-right';
+const typeAreaClass = 'col-start-3 row-start-1 max-[768px]:col-start-2 max-[768px]:row-start-2';
+const payloadAreaClass =
+  'col-start-4 row-start-1 max-[768px]:col-start-2 max-[768px]:col-span-3 max-[768px]:row-start-1 flex items-center gap-2.5 min-w-0';
+const proxyAreaClass = 'col-start-5 row-start-1 max-[768px]:col-start-3 max-[768px]:row-start-2';
+const hitsAreaClass =
+  'col-start-6 row-start-1 max-[768px]:col-start-4 max-[768px]:row-start-2 flex items-center justify-end gap-2 text-muted-foreground cursor-default';
+
+const tokenClass: Record<PayloadTokenKind, string | undefined> = {
+  paren: 'text-muted-foreground opacity-60',
+  sep: 'text-muted-foreground opacity-60',
+  op: 'text-primary font-bold',
+  type: 'text-muted-foreground',
+  value: 'text-foreground-strong',
+  space: undefined,
 };
 
 function getIconFor(type: string) {
@@ -90,10 +114,16 @@ function formatShare(ratio: number): string {
 function FunnelBar({ reachedRatio, hitRatio }: { reachedRatio: number; hitRatio: number }) {
   const hitInReached = reachedRatio > 0 ? hitRatio / reachedRatio : 0;
   return (
-    <span className={s.funnelTrack}>
-      <span className={s.funnelReached} style={{ width: `${reachedRatio * 100}%` }}>
+    <span className="flex flex-1 min-w-0 h-1.5 max-[768px]:w-12 max-[768px]:flex-none">
+      <span
+        className="flex justify-end h-full rounded-[2px] bg-accent-soft overflow-hidden"
+        style={{ width: `${reachedRatio * 100}%` }}
+      >
         {hitRatio > 0 ? (
-          <span className={s.funnelHit} style={{ width: `${hitInReached * 100}%` }} />
+          <span
+            className="min-w-[2px] h-full bg-primary"
+            style={{ width: `${hitInReached * 100}%` }}
+          />
         ) : null}
       </span>
     </span>
@@ -105,7 +135,7 @@ function Payload({ payload }: { payload: string }) {
   return (
     <>
       {tokenizeLogicPayload(payload).map((tok, i) => (
-        <span key={i} className={s[`tok_${tok.kind}`]}>
+        <span key={i} className={tokenClass[tok.kind]}>
           {tok.text}
         </span>
       ))}
@@ -154,10 +184,10 @@ function Rule({ type, payload, proxy, id, size, extra, apiConfig, provider, tota
   }
 
   return (
-    <div className={cx(s.rule, { [s.disabled]: disabled })}>
+    <div className={cn(ruleGridClass, 'hover:bg-accent', disabled && 'opacity-45')}>
       {extra ? (
         <div
-          className={cx(s.switch, { [s.pending]: isPending })}
+          className={cn(switchAreaClass, isPending && 'opacity-60 pointer-events-none')}
           title={disabled ? t('rule_enable') : t('rule_disable')}
         >
           <SwitchThemed
@@ -169,24 +199,36 @@ function Rule({ type, payload, proxy, id, size, extra, apiConfig, provider, tota
         </div>
       ) : null}
 
-      <div className={s.index}>{id}</div>
+      <div className={indexAreaClass}>{id}</div>
 
-      <span className={s.typeTag}>
+      <span
+        className={cn(
+          typeAreaClass,
+          'justify-self-start inline-flex items-center gap-1 max-w-full min-w-0 text-badge-foreground bg-badge py-0.5 px-[7px] rounded-[5px] [&_svg]:shrink-0',
+        )}
+      >
         {getIconFor(type)}
-        <span>{type}</span>
+        <span className="truncate font-medium uppercase text-[0.62rem] tracking-[0.02em]">
+          {type}
+        </span>
       </span>
 
-      <div className={s.payloadCell}>
-        <div className={s.payload} title={payload}>
+      <div className={payloadAreaClass}>
+        <div
+          className="min-w-0 font-mono text-[0.8rem] text-foreground leading-[1.4] break-all line-clamp-2 max-[768px]:line-clamp-1"
+          title={payload}
+        >
           <Payload payload={payload} />
         </div>
         {typeof entryCount === 'number' ? (
-          <div className={s.entryCount}>{t('rule_entry_count', { count: entryCount })}</div>
+          <div className="shrink-0 text-[0.65rem] text-badge-foreground bg-badge py-[1px] px-1.5 rounded-[5px] whitespace-nowrap">
+            {t('rule_entry_count', { count: entryCount })}
+          </div>
         ) : null}
       </div>
 
       <span
-        className={s.proxy}
+        className={cn(proxyAreaClass, 'min-w-0 font-semibold tracking-[0.01em] truncate')}
         title={proxy}
         style={{ color: proxyColor[proxy] ?? 'var(--color-focus-blue)' }}
       >
@@ -194,10 +236,24 @@ function Rule({ type, payload, proxy, id, size, extra, apiConfig, provider, tota
       </span>
 
       {funnel ? (
-        <span className={cx(s.hits, { [s.noHits]: funnel.hits === 0 })} title={funnelTitle}>
+        <span className={hitsAreaClass} title={funnelTitle}>
           <FunnelBar reachedRatio={funnel.reachedRatio} hitRatio={funnel.hitRatio} />
-          <span className={s.hitCount}>{formatCompact(funnel.hits, i18n.language)}</span>
-          <span className={s.hitShare}>{formatShare(funnel.hitRatio)}</span>
+          <span
+            className={cn(
+              'min-w-[3.2em] text-right font-mono text-[0.72rem] tabular-nums',
+              funnel.hits === 0 && 'opacity-50',
+            )}
+          >
+            {formatCompact(funnel.hits, i18n.language)}
+          </span>
+          <span
+            className={cn(
+              'min-w-[3.4em] text-right text-[0.68rem] tabular-nums max-[1200px]:hidden',
+              funnel.hits === 0 && 'opacity-50',
+            )}
+          >
+            {formatShare(funnel.hitRatio)}
+          </span>
         </span>
       ) : null}
     </div>
@@ -207,37 +263,45 @@ function Rule({ type, payload, proxy, id, size, extra, apiConfig, provider, tota
 // 上千行的虚拟列表，滚动时不该因为父组件重渲染而整屏重算
 export default React.memo(Rule);
 
-/** 宽屏下规则列表的表头，列宽和 .rule 共用同一套网格 */
-/** RuleSkeleton 是规则列表加载前的一行占位，沿用 .rule 的网格，窄屏两行布局也一致 */
+/** RuleSkeleton 是规则列表加载前的一行占位，沿用 ruleGridClass 的网格，窄屏两行布局也一致 */
 export function RuleSkeleton({ payloadWidth }: { payloadWidth: string }) {
   return (
-    <div className={s.rule}>
-      <span className={s.index}>
-        <SkeletonText width={14} className={s.indexSkeleton} />
+    <div className={cn(ruleGridClass, 'hover:bg-accent')}>
+      <span className={indexAreaClass}>
+        <SkeletonText width={14} className="ml-auto max-[768px]:ml-0" />
       </span>
-      <span className={s.headType}>
+      <span className={typeAreaClass}>
         <Skeleton width={64} height={18} radius={5} />
       </span>
-      <span className={s.payloadCell}>
+      <span className={payloadAreaClass}>
         <SkeletonText width={payloadWidth} />
       </span>
-      <span className={s.headProxy}>
+      <span className={proxyAreaClass}>
         <SkeletonText width={72} />
       </span>
     </div>
   );
 }
 
+/** 宽屏下规则列表的表头，列宽和规则行共用同一套网格 */
 export function RuleListHeader() {
   const { t } = useTranslation();
   return (
-    <div className={cx(s.rule, s.header)}>
-      <span className={s.switch} />
-      <span className={s.index}>#</span>
-      <span className={s.headType}>{t('rule_col_type')}</span>
-      <span className={s.payloadCell}>{t('rule_col_payload')}</span>
-      <span className={s.headProxy}>{t('rule_col_policy')}</span>
-      <span className={cx(s.hits, s.headHits)} title={t('rule_funnel_legend')}>
+    <div
+      className={cn(
+        ruleGridClass,
+        'h-9 shrink-0 border-b border-border text-muted-foreground text-[0.7rem] max-[768px]:hidden',
+      )}
+    >
+      <span className={switchAreaClass} />
+      <span className={indexAreaClass}>#</span>
+      <span className={typeAreaClass}>{t('rule_col_type')}</span>
+      <span className={payloadAreaClass}>{t('rule_col_payload')}</span>
+      <span className={proxyAreaClass}>{t('rule_col_policy')}</span>
+      <span
+        className={cn(hitsAreaClass, 'justify-start cursor-help')}
+        title={t('rule_funnel_legend')}
+      >
         {t('rule_col_hits')}
       </span>
     </div>

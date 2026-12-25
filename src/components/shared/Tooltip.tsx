@@ -1,8 +1,13 @@
-import * as RadixTooltip from '@radix-ui/react-tooltip';
-import * as React from 'react';
+import type * as React from 'react';
 
-// 对外保持与原 @reach/tooltip 相近的 `label` API，封装 Radix Tooltip。
-// 全局的 RadixTooltip.Provider 在 app/providers.tsx 中提供。
+import {
+  Tooltip as BaseTooltip,
+  TooltipPopup,
+  TooltipPortal,
+  TooltipPositioner,
+  TooltipTrigger,
+} from '~/components/ui/tooltip';
+
 export function Tooltip({
   label,
   children,
@@ -13,13 +18,13 @@ export function Tooltip({
   'aria-label'?: string;
 }) {
   return (
-    <RadixTooltip.Root>
-      <RadixTooltip.Trigger asChild>{children}</RadixTooltip.Trigger>
-      <RadixTooltip.Portal>
-        <RadixTooltip.Content className="tooltip-content" sideOffset={5} aria-label={ariaLabel}>
-          {label}
-        </RadixTooltip.Content>
-      </RadixTooltip.Portal>
-    </RadixTooltip.Root>
+    <BaseTooltip>
+      <TooltipTrigger render={children} />
+      <TooltipPortal>
+        <TooltipPositioner sideOffset={5}>
+          <TooltipPopup aria-label={ariaLabel}>{label}</TooltipPopup>
+        </TooltipPositioner>
+      </TooltipPortal>
+    </BaseTooltip>
   );
 }

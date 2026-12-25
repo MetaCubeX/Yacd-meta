@@ -1,13 +1,11 @@
-import cx from 'clsx';
+import { Filter } from 'lucide-react';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { Filter } from '~/components/shared/FeatherIcons';
 import Input from '~/components/shared/Input';
 import { Popover } from '~/components/shared/Popover';
+import { cn } from '~/lib/utils';
 import { ColumnFilterOption, ColumnFilters, ConnectionColumn } from '~/modules/connections/utils';
-
-import s from './ColumnFilter.module.scss';
 
 const { useEffect, useMemo, useRef, useState } = React;
 
@@ -54,25 +52,31 @@ function ColumnFilterPanel({
   let prevSection: ColumnFilterOption['section'];
 
   return (
-    <div className={s.panel}>
-      <div className={s.toolbar}>
+    <div className="flex flex-col gap-1.5 w-[240px] max-w-full">
+      <div className="flex items-center gap-1.5">
         <Input
           ref={inputRef}
-          className={s.search}
+          className="flex-1 min-w-0 h-[30px] px-2.5 focus:ring-0 focus:shadow-none"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder={t('Search')}
           aria-label={t('Search')}
         />
         {selected.length > 0 ? (
-          <button type="button" className={s.clearBtn} onClick={() => onChange([])}>
+          <button
+            type="button"
+            className="shrink-0 h-[30px] px-2 border-0 rounded-md bg-transparent text-[0.78rem] text-primary cursor-pointer hover:bg-accent-soft"
+            onClick={() => onChange([])}
+          >
             {t('Clear')}
           </button>
         ) : null}
       </div>
-      <div className={s.list}>
+      <div className="flex flex-col max-h-[288px] -mx-2 px-0.5 overflow-y-auto overscroll-contain [scrollbar-width:thin] [scrollbar-color:var(--color-card-border)_transparent]">
         {visible.length === 0 ? (
-          <div className={s.empty}>{t('filter_no_values')}</div>
+          <div className="py-3 px-1.5 text-[0.8rem] text-muted-foreground">
+            {t('filter_no_values')}
+          </div>
         ) : (
           visible.map((option) => {
             const showSection = option.section !== undefined && option.section !== prevSection;
@@ -82,21 +86,28 @@ function ColumnFilterPanel({
             return (
               <React.Fragment key={option.value}>
                 {showSection ? (
-                  <div className={s.sectionTitle}>
+                  <div className="pt-2 pb-1 px-1.5 first:pt-0.5 text-[0.7rem] font-semibold text-muted-foreground">
                     {t(option.section === 'group' ? 'proxy_groups' : 'c_node')}
                   </div>
                 ) : null}
-                <label className={cx(s.option, { [s.optionChecked]: checked })}>
+                <label
+                  className={cn(
+                    'flex items-center gap-2 shrink-0 h-[30px] px-1.5 rounded-md text-[0.8rem] text-foreground cursor-pointer hover:bg-secondary',
+                    checked && 'text-foreground-strong font-medium',
+                  )}
+                >
                   <input
                     type="checkbox"
-                    className={s.checkbox}
+                    className='shrink-0 size-[14px] m-0 appearance-none border-[1.5px] border-muted-foreground rounded-[4px] bg-transparent bg-center bg-[length:10px] bg-no-repeat opacity-60 cursor-pointer transition-[background-color,border-color] duration-120 ease-in-out checked:opacity-100 checked:border-primary checked:bg-primary checked:[background-image:url("data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20viewBox=%270%200%2012%2012%27%3E%3Cpath%20d=%27M2.5%206.2%205%208.5l4.5-5%27%20fill=%27none%27%20stroke=%27%23fff%27%20stroke-width=%271.8%27%20stroke-linecap=%27round%27%20stroke-linejoin=%27round%27/%3E%3C/svg%3E")] focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-1'
                     checked={checked}
                     onChange={() => toggle(option.value)}
                   />
-                  <span className={s.optionLabel} title={label}>
+                  <span className="flex-1 min-w-0 truncate" title={label}>
                     {label || '-'}
                   </span>
-                  <span className={s.count}>{option.count}</span>
+                  <span className="shrink-0 text-[0.72rem] tabular-nums text-muted-foreground">
+                    {option.count}
+                  </span>
                 </label>
               </React.Fragment>
             );
@@ -136,12 +147,16 @@ export function ColumnFilterButton({
       isOpen={isOpen}
       onClose={onClose}
       align="left"
-      className={s.anchor}
+      className="shrink-0"
       label={t('filter_column', { column: columnLabel })}
       trigger={
         <button
           type="button"
-          className={cx(s.funnel, { [s.funnelActive]: active, [s.funnelOpen]: isOpen })}
+          className={cn(
+            'inline-flex items-center justify-center size-5 p-0 border-0 rounded-[5px] bg-transparent text-muted-foreground opacity-50 cursor-pointer hover:opacity-100 hover:bg-secondary hover:text-foreground-strong focus-visible:opacity-100 focus-visible:bg-secondary focus-visible:text-foreground-strong focus-visible:outline-none',
+            isOpen && 'opacity-100 bg-secondary',
+            active && 'opacity-100 text-primary hover:text-primary',
+          )}
           aria-label={t('filter_column', { column: columnLabel })}
           aria-expanded={isOpen}
           onClick={onToggle}
@@ -194,29 +209,42 @@ export function MobileColumnFilter({
       trigger={
         <button
           type="button"
-          className={cx(s.mobileTrigger, { [s.funnelActive]: activeCount > 0 })}
+          className={cn(
+            'relative flex items-center justify-center size-[34px] shrink-0 rounded-[10px] border border-border bg-card text-muted-foreground cursor-pointer',
+            activeCount > 0 && 'opacity-100 text-primary hover:text-primary',
+          )}
           aria-label={t('filter')}
           aria-expanded={isOpen}
           onClick={() => setIsOpen((v) => !v)}
         >
           <Filter size={15} fill={activeCount > 0 ? 'currentColor' : 'none'} />
-          {activeCount > 0 ? <span className={s.badge}>{activeCount}</span> : null}
+          {activeCount > 0 ? (
+            <span className="absolute -top-[5px] -right-[5px] min-w-[15px] h-[15px] px-[3px] rounded-lg bg-primary text-white text-[9px] font-bold leading-[15px] text-center">
+              {activeCount}
+            </span>
+          ) : null}
         </button>
       }
     >
-      <div className={s.columnTabs}>
+      <div className="flex flex-wrap gap-1.5 w-[240px] max-w-full mb-2.5">
         {columns.map((column) => {
           const count = columnFilters[column.id]?.length ?? 0;
+          const isCurrent = column.id === current.id;
           return (
             <button
               key={column.id}
               type="button"
-              className={cx(s.columnTab, { [s.columnTabCurrent]: column.id === current.id })}
-              aria-pressed={column.id === current.id}
+              className={cn(
+                'inline-flex items-center gap-1 h-7 px-2.5 border border-border rounded-[7px] bg-transparent text-[0.78rem] text-foreground cursor-pointer',
+                isCurrent && 'border-primary bg-accent-soft text-foreground-strong',
+              )}
+              aria-pressed={isCurrent}
               onClick={() => setColumnId(column.id)}
             >
               {t(column.labelKey)}
-              {count > 0 ? <span className={s.columnTabCount}>{count}</span> : null}
+              {count > 0 ? (
+                <span className="text-[0.7rem] font-semibold text-primary">{count}</span>
+              ) : null}
             </button>
           );
         })}

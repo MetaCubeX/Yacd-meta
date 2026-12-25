@@ -1,7 +1,7 @@
+import { ChevronDown, ChevronUp, SlidersVertical, Zap } from 'lucide-react';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { ChevronDown, ChevronUp, Sliders, Zap } from '~/components/shared/FeatherIcons';
 import {
   HeaderActions,
   HeaderButton,
@@ -17,8 +17,12 @@ import { RotateIcon } from '~/components/shared/RotateIcon';
 import { TextFilter } from '~/components/shared/TextFilter';
 import { proxyFilterText } from '~/store/proxies';
 
-import s from './ProxiesHeader.module.scss';
 import Settings from './Settings';
+
+// Desktop DOM order is title -> tabs -> search -> actions; on narrow screens
+// actions move to row 1 and search occupies row 2 via its 100% flex-basis.
+export const proxiesHeaderActionsClass = 'max-[1024px]:order-1';
+export const proxiesHeaderSearchClass = 'max-[1024px]:order-2';
 
 type AppConfig = React.ComponentProps<typeof Settings>['appConfig'];
 
@@ -85,11 +89,11 @@ export function ProxiesHeader({
         ) : null}
       </HeaderTabs>
 
-      <HeaderSearch className={s.search}>
+      <HeaderSearch className={proxiesHeaderSearchClass}>
         <TextFilter textAtom={proxyFilterText} placeholder={t('search_proxies_placeholder')} />
       </HeaderSearch>
 
-      <HeaderActions className={s.actions}>
+      <HeaderActions className={proxiesHeaderActionsClass}>
         {activeTab === 'providers' && providerCount > 0 ? (
           <HeaderButton
             icon={<RotateIcon isRotating={isUpdatingProviders} />}
@@ -119,7 +123,7 @@ export function ProxiesHeader({
           label={t('settings')}
           trigger={
             <HeaderIconButton
-              icon={<Sliders size={17} />}
+              icon={<SlidersVertical size={17} />}
               label={t('settings')}
               active={isSettingsOpen}
               expanded={isSettingsOpen}

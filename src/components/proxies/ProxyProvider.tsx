@@ -20,7 +20,6 @@ import { ClashAPIConfig } from '~/types';
 
 import { ProxyCard, ProxyCardAction, ProxyCardHeader, ProxyCardStatusRow } from './ProxyCard';
 import { ProxyList, ProxyListSummaryView } from './ProxyList';
-import s from './ProxyProvider.module.scss';
 
 const { memo, useCallback } = React;
 
@@ -119,7 +118,11 @@ export const ProxyProvider = memo(function ProxyProvider({
         toggle={toggle}
         onTest={healthcheckProvider}
         isTesting={isHealthcheckLoading}
-        badges={<span className={s.qtyBadge}>{t('node_qty', { n: proxies.length })}</span>}
+        badges={
+          <span className="shrink-0 font-mono text-[0.68rem] font-medium leading-none px-[7px] py-1 rounded-md bg-badge text-badge-foreground">
+            {t('node_qty', { n: proxies.length })}
+          </span>
+        }
         extraActions={
           <ProxyCardAction
             onClick={updateProvider}
@@ -131,7 +134,7 @@ export const ProxyProvider = memo(function ProxyProvider({
         }
       />
 
-      <div className={s.meta}>
+      <div className="flex flex-wrap gap-x-3 gap-y-1 mt-1.5 text-[0.72rem] text-muted-foreground">
         {subscriptionInfo ? (
           <span>
             {used} / {total} ({percentage}%)

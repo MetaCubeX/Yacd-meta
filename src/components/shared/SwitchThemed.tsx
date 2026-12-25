@@ -1,8 +1,6 @@
-import * as Switch from '@radix-ui/react-switch';
-import cx from 'clsx';
 import * as React from 'react';
 
-import s from './SwitchThemed.module.scss';
+import { Switch } from '~/components/ui/switch';
 
 type Props = {
   checked?: boolean;
@@ -20,14 +18,12 @@ export default function SwitchThemed({
   size = 'default',
 }: Props) {
   return (
-    <Switch.Root
-      className={cx(s.root, { [s.mini]: size === 'mini' })}
+    <Switch
       checked={checked}
-      onCheckedChange={onChange}
+      onCheckedChange={onChange ? (next) => onChange(next) : undefined}
       name={name}
       disabled={disabled}
-    >
-      <Switch.Thumb className={s.thumb} />
-    </Switch.Root>
+      size={size === 'mini' ? 'sm' : 'default'}
+    />
   );
 }

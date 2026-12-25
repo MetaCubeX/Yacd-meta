@@ -1,11 +1,11 @@
-import cx from 'clsx';
+import { ArrowDown, ArrowUp, ChevronDown, SlidersVertical, X } from 'lucide-react';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 import { RowComponentProps, List as VirtualList } from 'react-window';
 
-import { ArrowDown, ArrowUp, ChevronDown, Sliders, X } from '~/components/shared/FeatherIcons';
 import { Skeleton, SkeletonText } from '~/components/shared/Skeleton';
 import { useMediaQuery } from '~/hooks/useMediaQuery';
+import { cn } from '~/lib/utils';
 import { getDateFnsLocale } from '~/misc/date-locale';
 import prettyBytes from '~/misc/pretty-bytes';
 import { useElementWidth } from '~/modules/connections/hooks';
@@ -22,13 +22,12 @@ import { FormattedConn } from '~/store/connections';
 import { ColumnFilterButton, MobileColumnFilter } from './ColumnFilter';
 import ConnectionCard from './ConnectionCard';
 import ConnectionDetailModal from './ConnectionDetailModal';
-import s from './ConnectionTable.module.scss';
 
 const ROW_HEIGHT = 44;
 const CARD_HEIGHT = 120;
 /** 纵向滚动条宽度，见 main.scss */
 const SCROLLBAR_SIZE = 8;
-// 列间距和行内边距由 JS 施加而非写在 scss 里：computeWidths 必须把它们算进可用
+// 列间距和行内边距由 JS 施加而非写在样式里：computeWidths 必须把它们算进可用
 // 宽度，两处一旦不同步表格就会横向溢出
 const COLUMN_GAP = 10;
 const ROW_PADDING_X = 12;
@@ -74,6 +73,13 @@ function computeWidths(columns: ConnectionColumn[], containerWidth: number) {
   return { widths, tableWidth };
 }
 
+const chainBtnBaseClass =
+  'flex-[0_1_auto] min-w-0 py-0.5 px-1.5 -m-0.5 border border-transparent rounded-md bg-transparent text-muted-foreground font-[inherit] text-[0.76rem] font-medium leading-[1.3] truncate cursor-pointer transition-[background-color,border-color,color] duration-[140ms] ease-in-out hover:bg-accent-soft hover:text-accent-soft-foreground focus-visible:outline-2 focus-visible:outline-ring focus-visible:-outline-offset-1';
+
+const chainBtnActiveClass = 'bg-accent-soft border-primary text-accent-soft-foreground';
+
+const numClass = 'text-[0.75rem] text-muted-foreground tabular-nums truncate';
+
 function Cell({
   column,
   conn,
@@ -102,7 +108,7 @@ function Cell({
       return (
         <button
           type="button"
-          className={s.closeBtn}
+          className="inline-flex items-center justify-center appearance-none size-[22px] p-0 border-0 rounded-full bg-badge text-muted-foreground cursor-pointer transition-[background-color,color] duration-150 ease-in-out hover:bg-destructive-soft hover:text-destructive"
           onClick={(e) => onClose(conn.id, e)}
           title="close"
         >
@@ -115,10 +121,22 @@ function Cell({
       const { head, tail } = splitHostTail(conn.host);
       return (
         <>
-          <span className={cx(s.dot, { [s.dotBusy]: busy, [s.dotIdle]: !busy })} aria-hidden />
-          <span className={s.hostText} title={conn.host}>
-            <span className={s.hostHead}>{head}</span>
-            {tail ? <span className={s.hostTail}>{tail}</span> : null}
+          <span
+            className={cn(
+              'flex-[0_0_7px] size-[7px] rounded-full',
+              busy
+                ? 'bg-success shadow-[0_0_0_3px_var(--color-success-soft-bg)] animate-pulse'
+                : 'bg-muted-foreground opacity-40',
+            )}
+            aria-hidden
+          />
+          <span
+            className="flex min-w-0 overflow-hidden text-[0.82rem] font-medium text-foreground-strong"
+            title={conn.host}
+          >
+            {/* 头部让位、TLD 和端口不让位，列再窄也留着 .com:443；头部保留 2em 下限 */}
+            <span className="flex-[0_1000_auto] min-w-[2em] truncate">{head}</span>
+            {tail ? <span className="flex-none whitespace-nowrap">{tail}</span> : null}
           </span>
         </>
       );
@@ -128,14 +146,23 @@ function Cell({
       if (column.id === 'type') {
         const udp = conn.network === 'udp';
         return (
-          <span className={cx(s.chip, udp ? s.chipUdp : s.chipTcp)} title={conn.type}>
+          <span
+            className={cn(
+              'inline-block max-w-full py-[3px] px-2 rounded-[7px] text-[0.7rem] leading-[1.4] truncate',
+              udp ? 'bg-udp-soft text-udp' : 'bg-accent-soft text-accent-soft-foreground',
+            )}
+            title={conn.type}
+          >
             {conn.type}
           </span>
         );
       }
       const value = String((conn as any)[column.id] ?? '');
       return (
-        <span className={cx(s.chip, s.chipNeutral)} title={value}>
+        <span
+          className="inline-block max-w-full py-[3px] px-2 rounded-[7px] text-[0.7rem] leading-[1.4] truncate bg-badge text-badge-foreground"
+          title={value}
+        >
           {value}
         </span>
       );
@@ -145,14 +172,17 @@ function Cell({
       if (fullChain) {
         const hops = [...conn.chains].reverse();
         return (
-          <div className={s.chainFlow}>
+          <div className="flex items-center gap-1 min-w-0 max-w-full overflow-hidden">
             {hops.map((hop, idx) => {
               const isLeaf = idx === hops.length - 1;
               const canSwitch = switchableGroups.has(hop);
               return (
                 <React.Fragment key={`${hop}-${idx}`}>
                   {idx > 0 ? (
-                    <span className={s.chainSep} aria-hidden>
+                    <span
+                      className="flex-none text-[0.7rem] text-muted-foreground opacity-60"
+                      aria-hidden
+                    >
                       ›
                     </span>
                   ) : null}
@@ -160,9 +190,10 @@ function Cell({
                     <button
                       type="button"
                       data-proxy-switcher-trigger
-                      className={cx(s.chainBtn, {
-                        [s.chainBtnActive]: activeSwitcherGroup === hop,
-                      })}
+                      className={cn(
+                        chainBtnBaseClass,
+                        activeSwitcherGroup === hop && chainBtnActiveClass,
+                      )}
                       title={formatSwitchGroupTip(hop)}
                       onClick={(e) => {
                         e.stopPropagation();
@@ -174,10 +205,13 @@ function Cell({
                     </button>
                   ) : (
                     <span
-                      className={cx(isLeaf ? s.chainNode : s.chainFull, {
-                        [s.chainDirect]: isLeaf && conn.outboundType === 'Direct',
-                        [s.chainReject]: isLeaf && conn.outboundType === 'Reject',
-                      })}
+                      className={cn(
+                        isLeaf
+                          ? 'text-[0.76rem] font-medium text-primary truncate'
+                          : 'text-[0.76rem] text-muted-foreground truncate',
+                        isLeaf && conn.outboundType === 'Direct' && 'text-success',
+                        isLeaf && conn.outboundType === 'Reject' && 'text-destructive',
+                      )}
                       title={hop}
                     >
                       {hop}
@@ -191,16 +225,17 @@ function Cell({
       }
       const canSwitchOuter = Boolean(conn.chainGroup && switchableGroups.has(conn.chainGroup));
       return (
-        <div className={s.chainFlow}>
+        <div className="flex items-center gap-1 min-w-0 max-w-full overflow-hidden">
           {conn.chainGroup ? (
             <>
               {canSwitchOuter ? (
                 <button
                   type="button"
                   data-proxy-switcher-trigger
-                  className={cx(s.chainBtn, {
-                    [s.chainBtnActive]: activeSwitcherGroup === conn.chainGroup,
-                  })}
+                  className={cn(
+                    chainBtnBaseClass,
+                    activeSwitcherGroup === conn.chainGroup && chainBtnActiveClass,
+                  )}
                   title={formatSwitchGroupTip(conn.chainGroup)}
                   onClick={(e) => {
                     e.stopPropagation();
@@ -211,20 +246,27 @@ function Cell({
                   {conn.chainGroup}
                 </button>
               ) : (
-                <span className={s.chainGroup} title={conn.chainGroup}>
+                <span
+                  className="text-[0.76rem] text-muted-foreground truncate"
+                  title={conn.chainGroup}
+                >
                   {conn.chainGroup}
                 </span>
               )}
-              <span className={s.chainSep} aria-hidden>
+              <span
+                className="flex-none text-[0.7rem] text-muted-foreground opacity-60"
+                aria-hidden
+              >
                 ›
               </span>
             </>
           ) : null}
           <span
-            className={cx(s.chainNode, {
-              [s.chainDirect]: conn.outboundType === 'Direct',
-              [s.chainReject]: conn.outboundType === 'Reject',
-            })}
+            className={cn(
+              'text-[0.76rem] font-medium text-primary truncate',
+              conn.outboundType === 'Direct' && 'text-success',
+              conn.outboundType === 'Reject' && 'text-destructive',
+            )}
             title={conn.chainNode}
           >
             {conn.chainNode}
@@ -237,33 +279,34 @@ function Cell({
       switch (column.id) {
         case 'start':
           return (
-            <span className={s.num}>{isClosed ? '—' : formatElapsed(conn.start, locale)}</span>
+            <span className={numClass}>{isClosed ? '—' : formatElapsed(conn.start, locale)}</span>
           );
         case 'download':
         case 'upload':
-          return <span className={s.num}>{prettyBytes((conn as any)[column.id])}</span>;
+          return <span className={numClass}>{prettyBytes((conn as any)[column.id])}</span>;
         case 'downloadSpeedCurr':
         case 'uploadSpeedCurr': {
           const speed = (conn as any)[column.id] as number;
           const dim = isClosed || speed < 1;
           return (
             <span
-              className={cx(s.speed, {
-                [s.speedDim]: dim,
-                [s.speedDl]: !dim && column.id === 'downloadSpeedCurr',
-                [s.speedUl]: !dim && column.id === 'uploadSpeedCurr',
-              })}
+              className={cn(
+                'text-[0.76rem] font-medium tabular-nums whitespace-nowrap',
+                dim && 'text-muted-foreground opacity-55',
+                !dim && column.id === 'downloadSpeedCurr' && 'text-success',
+                !dim && column.id === 'uploadSpeedCurr' && 'text-primary',
+              )}
             >
               {isClosed ? '—' : `${prettyBytes(speed)}/s`}
             </span>
           );
         }
         case 'network':
-          return <span className={s.num}>{conn.network.toUpperCase()}</span>;
+          return <span className={numClass}>{conn.network.toUpperCase()}</span>;
         default: {
           const value = String((conn as any)[column.id] ?? '');
           return (
-            <span className={s.num} title={value}>
+            <span className={numClass} title={value}>
               {value}
             </span>
           );
@@ -310,9 +353,9 @@ function DesktopRow({
   const conn = rows[index];
 
   return (
-    <div style={{ ...style, width: tableWidth }} className={s.rowWrap}>
+    <div style={{ ...style, width: tableWidth }} className="border-b border-separator">
       <div
-        className={s.row}
+        className="grid items-center h-[44px] cursor-pointer select-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring focus-visible:-outline-offset-2"
         style={{
           gridTemplateColumns: gridTemplate,
           columnGap: COLUMN_GAP,
@@ -330,7 +373,13 @@ function DesktopRow({
         }}
       >
         {columns.map((column) => (
-          <div key={column.id} className={cx(s.cell, { [s.cellRight]: column.align === 'right' })}>
+          <div
+            key={column.id}
+            className={cn(
+              'flex items-center gap-2 min-w-0',
+              column.align === 'right' && 'justify-end',
+            )}
+          >
             <Cell
               column={column}
               conn={conn}
@@ -509,27 +558,31 @@ export default function ConnectionTable({
   const empty = data.length === 0;
 
   return (
-    <div className={s.card}>
-      <div className={s.body} ref={containerRef}>
+    <div className="flex flex-col flex-1 min-h-0 relative rounded-2xl bg-card border border-border shadow-card overflow-hidden max-[768px]:bg-transparent max-[768px]:border-0 max-[768px]:shadow-none max-[768px]:rounded-none">
+      <div className="flex-1 min-h-0 min-w-0 flex flex-col" ref={containerRef}>
         {isMobile ? (
-          <div className={s.mobileToolbar}>
-            <div className={s.sortSelect}>
-              <Sliders size={14} />
-              <span>
+          <div className="flex items-center gap-2 h-[42px] shrink-0">
+            <div className="relative flex items-center gap-2 flex-1 min-w-0 h-[34px] px-2.5 rounded-[10px] bg-card border border-border text-foreground text-[0.82rem]">
+              <SlidersVertical size={14} />
+              <span className="flex-1 min-w-0 truncate">
                 {t('Sort')}: {sortLabel ? t(sortLabel) : ''}
               </span>
-              <select value={sort.key} onChange={(e) => setSort(e.target.value)}>
+              <select
+                className="absolute inset-0 size-full opacity-0 cursor-pointer"
+                value={sort.key}
+                onChange={(e) => setSort(e.target.value)}
+              >
                 {sortableColumns.map((column) => (
                   <option key={column.id} value={column.id}>
                     {t(column.labelKey)}
                   </option>
                 ))}
               </select>
-              <ChevronDown size={14} className={s.sortSelectArrow} />
+              <ChevronDown size={14} className="shrink-0 text-muted-foreground" />
             </div>
             <button
               type="button"
-              className={s.sortDirBtn}
+              className="flex items-center justify-center size-[34px] shrink-0 rounded-[10px] border border-border bg-card text-primary cursor-pointer"
               onClick={() => setSort(sort.key)}
               aria-label={t(sort.dir === 'desc' ? 'sort_desc' : 'sort_asc')}
             >
@@ -543,9 +596,12 @@ export default function ConnectionTable({
             />
           </div>
         ) : (
-          <div className={s.headWrap} ref={headRef}>
+          <div
+            className="overflow-hidden shrink-0 bg-secondary border-b border-border"
+            ref={headRef}
+          >
             <div
-              className={s.headRow}
+              className="grid items-center h-[42px]"
               style={{
                 width: tableWidth,
                 gridTemplateColumns: gridTemplate,
@@ -561,15 +617,22 @@ export default function ConnectionTable({
                 return (
                   <div
                     key={column.id}
-                    className={cx(s.headCell, {
-                      [s.cellRight]: column.align === 'right',
-                      [s.headCellSortable]: sortable,
-                      [s.headCellActive]: active,
-                    })}
+                    className={cn(
+                      'flex items-center gap-[3px] min-w-0 text-[0.72rem] font-semibold tracking-[0.02em] text-muted-foreground whitespace-nowrap select-none',
+                      column.align === 'right' && 'justify-end',
+                      active && 'text-primary',
+                    )}
                   >
                     {/* 排序和筛选是两个并列的按钮，不能把漏斗嵌进可点击的列头里 */}
                     <span
-                      className={s.headSort}
+                      className={cn(
+                        'flex flex-[0_1_auto] items-center self-stretch gap-[3px] min-w-0 focus-visible:outline-2 focus-visible:outline-ring focus-visible:-outline-offset-2 focus-visible:rounded-[4px]',
+                        column.align === 'right' && 'justify-end',
+                        sortable &&
+                          (active
+                            ? 'cursor-pointer hover:text-primary'
+                            : 'cursor-pointer hover:text-foreground-strong'),
+                      )}
                       onClick={sortable ? () => setSort(column.id) : undefined}
                       onKeyDown={
                         sortable
@@ -584,11 +647,13 @@ export default function ConnectionTable({
                       role={sortable ? 'button' : undefined}
                       tabIndex={sortable ? 0 : undefined}
                     >
-                      <span className={s.headText}>
+                      <span className="overflow-hidden text-ellipsis">
                         {column.kind === 'ctrl' ? '' : t(column.labelKey)}
                       </span>
                       {active ? (
-                        <span className={s.headArrow}>{sort.dir === 'desc' ? '↓' : '↑'}</span>
+                        <span className="text-[0.62rem] shrink-0">
+                          {sort.dir === 'desc' ? '↓' : '↑'}
+                        </span>
                       ) : null}
                     </span>
                     {column.filterValues ? (
@@ -611,16 +676,16 @@ export default function ConnectionTable({
           </div>
         )}
 
-        <div className={s.listWrap}>
+        <div className="flex-1 min-h-0 min-w-0">
           {isLoading ? (
-            <div className={s.skeletonList} aria-busy>
+            <div className="h-full overflow-hidden" aria-busy>
               {Array.from({ length: SKELETON_ROW_COUNT }, (_, i) =>
                 isMobile ? (
-                  <Skeleton key={i} className={s.cardSkeleton} />
+                  <Skeleton key={i} className="h-[112px] mb-2 rounded-[14px]" />
                 ) : (
-                  <div key={i} className={s.rowWrap} style={{ width: tableWidth }}>
+                  <div key={i} className="border-b border-separator" style={{ width: tableWidth }}>
                     <div
-                      className={s.skeletonRow}
+                      className="grid items-center h-[44px]"
                       style={{
                         gridTemplateColumns: gridTemplate,
                         columnGap: COLUMN_GAP,
@@ -631,7 +696,10 @@ export default function ConnectionTable({
                       {columns.map((column, j) => (
                         <div
                           key={column.id}
-                          className={cx(s.cell, { [s.cellRight]: column.align === 'right' })}
+                          className={cn(
+                            'flex items-center gap-2 min-w-0',
+                            column.align === 'right' && 'justify-end',
+                          )}
                         >
                           {column.kind === 'ctrl' ? null : (
                             // 宽度按行列错开，接近真实数据的长短不一
@@ -645,13 +713,13 @@ export default function ConnectionTable({
               )}
             </div>
           ) : empty ? (
-            <div className={s.empty}>
-              <span className={s.emptyTitle}>{t('conn_empty_title')}</span>
-              <span className={s.emptyHint}>{t('conn_empty_hint')}</span>
+            <div className="flex flex-col items-center justify-center gap-1.5 h-full">
+              <span className="text-[0.88rem] text-foreground">{t('conn_empty_title')}</span>
+              <span className="text-[0.78rem] text-muted-foreground">{t('conn_empty_hint')}</span>
             </div>
           ) : (
             <VirtualList
-              className={isMobile ? s.mobileList : s.list}
+              className={isMobile ? 'overflow-x-hidden' : 'overflow-x-auto'}
               style={{ height: '100%', width: '100%' }}
               onScroll={isMobile ? undefined : syncHeadScroll}
               rowCount={data.length}
@@ -677,7 +745,7 @@ export default function ConnectionTable({
         />
       ) : null}
 
-      <div className={s.footer}>
+      <div className="flex items-center gap-3.5 h-9 shrink-0 px-[18px] border-t border-border bg-secondary text-[0.72rem] text-muted-foreground whitespace-nowrap overflow-hidden">
         {isLoading ? null : (
           <span>{t('conn_shown', { shown: data.length, total: totalCount })}</span>
         )}
@@ -689,7 +757,9 @@ export default function ConnectionTable({
             })}
           </span>
         ) : null}
-        {isClosed ? <span className={s.footerNote}>{t('conn_note_closed')}</span> : null}
+        {isClosed ? (
+          <span className="ml-auto truncate max-[768px]:hidden">{t('conn_note_closed')}</span>
+        ) : null}
       </div>
     </div>
   );

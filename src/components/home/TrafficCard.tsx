@@ -1,4 +1,3 @@
-import cx from 'clsx';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -8,7 +7,6 @@ import { CHART_WINDOW, useTrafficStream } from '~/modules/home/hooks';
 import { formatClockTime, splitTrafficRate } from '~/modules/home/utils';
 import { ClashAPIConfig } from '~/types';
 
-import s from './Home.module.scss';
 import TrafficChart, { type TrafficChartHandle, type TrafficHoverSample } from './TrafficChart';
 
 const { useCallback, useRef, useState } = React;
@@ -31,18 +29,21 @@ function Legend({
 }) {
   const { value, unit } = splitTrafficRate(rate);
   return (
-    <div className={s.legendItem}>
-      <span className={s.legendLabel}>
-        <span className={s.dot} style={{ backgroundColor: color }} />
+    <div className="flex min-w-[104px] flex-col items-start md:items-end">
+      <span className="flex items-center gap-1.5 text-[0.8125rem] text-muted-foreground">
+        <span
+          className="inline-block size-2 shrink-0 rounded-full"
+          style={{ backgroundColor: color }}
+        />
         {label}
       </span>
-      <span className={s.legendValue}>
+      <span className="mt-1 flex items-baseline gap-1 text-2xl font-extrabold tracking-[-0.02em] tabular-nums text-foreground-strong">
         {isLoading ? (
-          <SkeletonText width={88} className={s.legendSkeleton} />
+          <SkeletonText width={88} className="my-[0.15em]" />
         ) : (
           <>
             <span>{value}</span>
-            <em className={s.unit}>{unit}</em>
+            <em className="text-sm font-semibold not-italic text-muted-foreground">{unit}</em>
           </>
         )}
       </span>
@@ -67,24 +68,30 @@ export default function TrafficCard({ apiConfig, selectedChartStyleIndex }: Prop
   const displayedUp = hovered ? hovered.up : (latest?.up ?? 0);
 
   return (
-    <section className={cx(s.card, s.trafficCard)}>
-      <div className={s.cardHead}>
+    <section className="flex min-w-0 flex-col rounded-2xl border border-separator bg-card p-5 shadow-card md:col-span-2">
+      <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h2 className={s.cardTitle}>{t('realtime_traffic')}</h2>
-          <div className={s.cardSubtitleRow}>
-            <p className={s.cardSubtitle}>
+          <h2 className="m-0 text-base font-bold text-foreground-strong">
+            {t('realtime_traffic')}
+          </h2>
+          <div className="mt-0.5 flex items-center gap-2">
+            <p className="m-0 text-[0.8125rem] tabular-nums text-muted-foreground">
               {hovered
                 ? formatClockTime(hovered.time)
                 : t('last_n_seconds', { seconds: CHART_WINDOW })}
             </p>
             {!isFollowingLive && (
-              <button type="button" className={s.liveButton} onClick={handleBackToLive}>
+              <button
+                type="button"
+                className="cursor-pointer rounded-md border border-transparent bg-accent-soft px-[7px] py-[1px] text-xs leading-normal font-semibold text-accent-soft-foreground hover:brightness-106"
+                onClick={handleBackToLive}
+              >
                 {t('back_to_live')}
               </button>
             )}
           </div>
         </div>
-        <div className={s.legend}>
+        <div className="flex gap-7">
           <Legend
             label={t('Download')}
             color={style.down.borderColor}
@@ -99,7 +106,7 @@ export default function TrafficCard({ apiConfig, selectedChartStyleIndex }: Prop
           />
         </div>
       </div>
-      <div className={s.chart}>
+      <div className="mt-3.5 h-[236px]">
         {isLoading ? (
           <Skeleton height="100%" radius={8} />
         ) : (

@@ -16,8 +16,6 @@ import {
 } from '~/modules/title/utils';
 import type { TabTitleConfig, TitleSegment } from '~/store/types';
 
-import s from './TabTitleSettings.module.scss';
-
 const { useCallback, useMemo, useState } = React;
 
 // 1ch 是数字 0 的宽度；CJK 等全角字符大约占两个
@@ -75,7 +73,7 @@ export function TabTitleSettings({ config, onChange }: Props) {
     const text = config.segments.find((seg) => seg.id === id)?.text ?? NEW_TEXT_SEGMENT;
     return (
       <input
-        className={s.textInput}
+        className="max-w-[32ch] rounded-md border border-input bg-input-bg px-1.5 py-[1px] font-[inherit] text-[0.78rem] text-foreground focus:border-ring focus:outline-none"
         value={text}
         placeholder={t('title_seg_text')}
         aria-label={t('title_seg_text')}
@@ -97,9 +95,9 @@ export function TabTitleSettings({ config, onChange }: Props) {
   const refreshOptions = REFRESH_SECONDS_OPTIONS.map((n) => [String(n), t('title_seconds', { n })]);
 
   return (
-    <div className={s.root}>
-      <div className={s.toggleRow}>
-        <span className={s.label}>{t('tab_title')}</span>
+    <div className="flex flex-col gap-3.5">
+      <div className="flex min-h-10 items-center justify-between gap-4">
+        <span className="text-[0.85rem] text-muted-foreground">{t('tab_title')}</span>
         <Switch
           checked={config.enabled}
           onChange={(enabled: boolean) => onChange({ ...config, enabled })}
@@ -108,9 +106,14 @@ export function TabTitleSettings({ config, onChange }: Props) {
 
       {config.enabled ? (
         <>
-          <div className={s.preview}>
-            <span className={s.previewLabel}>{t('tab_title_preview')}</span>
-            <span className={s.previewTab} title={preview}>
+          <div className="flex min-w-0 items-center gap-3">
+            <span className="shrink-0 text-[0.78rem] text-muted-foreground">
+              {t('tab_title_preview')}
+            </span>
+            <span
+              className="min-w-0 truncate rounded-t-[10px] border border-border border-b-transparent bg-card px-3.5 py-[7px] text-[0.82rem] tabular-nums text-foreground-strong shadow-[0_1px_0_var(--color-card-border)]"
+              title={preview}
+            >
               {preview}
             </span>
           </div>
@@ -130,8 +133,8 @@ export function TabTitleSettings({ config, onChange }: Props) {
             addLabel={t('tab_title_add')}
           />
 
-          <div className={s.options}>
-            <label className={s.option}>
+          <div className="flex flex-wrap gap-x-6 gap-y-4">
+            <label className="flex items-center gap-2.5 text-[0.85rem] whitespace-nowrap text-muted-foreground">
               <span>{t('tab_title_separator')}</span>
               <Select
                 options={separatorOptions}
@@ -139,7 +142,7 @@ export function TabTitleSettings({ config, onChange }: Props) {
                 onChange={(e) => onChange({ ...config, separator: e.target.value })}
               />
             </label>
-            <label className={s.option}>
+            <label className="flex items-center gap-2.5 text-[0.85rem] whitespace-nowrap text-muted-foreground">
               <span>{t('tab_title_refresh')}</span>
               <Select
                 options={refreshOptions}
