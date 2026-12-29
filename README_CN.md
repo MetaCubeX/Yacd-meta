@@ -1,32 +1,60 @@
-> Yet Another [Clash](https://github.com/yaling888/clash) [Dashboard](https://github.com/yaling888/clash-dashboard)
+# Yacd-meta
 
-## 用法
+[English](./README.md)
 
-安装[twemoji](https://github.com/mozilla/twemoji-colr/releases)以在 Windows 系统上更好地显示表情符号。
+面向 [mihomo](https://github.com/MetaCubeX/mihomo)（Clash.Meta）与 [sing-box](https://github.com/SagerNet/sing-box) 的前端控制面板。
 
-网站 http://yacd.metacubex.one 是通过 HTTP 提供服务的，而不是 HTTPS，因为许多浏览器会阻止从 HTTPS 网站请求 HTTP 资源。如果认为这不安全，可以下载[gh-pages 的 zip 文件](https://github.com/MetaCubeX/yacd/archive/gh-pages.zip)，解压缩并使用 Web 服务器（如 Nginx）提供这些静态文件。
+## 使用
 
-**支持的 URL 查询参数**
+### 在线访问
 
-| 参数     | 描述                                                               |
-| -------- | ------------------------------------------------------------------ |
-| hostname | Clash 后端 API 的主机名（通常是`external-controller`的 host 部分） |
-| port     | Clash 后端 API 的端口号（通常是`external-controller`的 port 部分） |
-| secret   | Clash API 密钥（`config.yaml`中的"secret"）                        |
-| theme    | UI 颜色方案（dark、light、auto）                                   |
+直接访问 http://yacd.metacubex.one 。站点使用 HTTP 提供服务，避免浏览器因混合内容限制拦截 HTTPS 页面向本地 HTTP `external-controller` 发起的请求。
 
-## 开发部署
+### 自托管
+
+- **静态文件**：下载 [gh-pages 压缩包](https://github.com/MetaCubeX/Yacd-meta/archive/gh-pages.zip) 解压，通过 Nginx、任意静态文件服务或 mihomo 的 `external-ui` 选项托管。
+- **Docker**：使用仓库内置的 `Dockerfile` 构建镜像，可通过环境变量 `YACD_DEFAULT_BACKEND` 指定默认后端地址（默认为 `http://127.0.0.1:9090`）。
 
 ```sh
-# 安装依赖库
-# 你可以从 https://bun.sh 安装 bun
+docker build -t yacd-meta .
+docker run -p 8080:80 -e YACD_DEFAULT_BACKEND=http://127.0.0.1:9090 yacd-meta
+```
+
+### 字体与表情符号
+
+无需手动安装表情字体。面板内置了 Twemoji 国旗子集，Windows 下自动补全缺失的国旗图标；如需统一表情样式，可在**配置**页将表情字体切换为内置的完整 Twemoji，同时支持自定义界面字体。
+
+### URL 查询参数
+
+| 参数       | 说明                                                                   |
+| ---------- | ---------------------------------------------------------------------- |
+| `hostname` | 后端 API 主机名，或含协议的完整地址（如 `127.0.0.1`、`https://clash.example`） |
+| `port`     | 后端 API 端口（对应 `external-controller` 的端口）                     |
+| `secret`   | 后端 API 密钥（对应 `config.yaml` 中的 `secret`）                      |
+| `theme`    | 初始配色方案（`dark` 或 `light`）                                      |
+| `title`    | 自定义浏览器标签页标题                                                 |
+
+`hostname`、`port`、`secret` 在加载生效后会自动从地址栏移除。
+
+## 开发
+
+依赖 [Bun](https://bun.sh)。
+
+```sh
+# 安装依赖
 bun install
 
- # 启动开发服务器
- # 然后访问 http://127.0.0.1:3000
- bun start
+# 启动开发服务器（http://127.0.0.1:3000）
+bun start
 
- # 构建优化资源
- # 准备好部署的资源将在目录 `public` 中
- bun run build
+# 构建生产产物到 ./public
+bun run build
+
+# 预览生产构建
+bun serve
+
+# 类型检查、代码检查与格式化
+bun typecheck
+bun lint
+bun format
 ```
