@@ -4,18 +4,20 @@ import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation } from 'react-router-dom';
 
-import { BackendSwitcher } from '~/components/backend/BackendSwitcher';
-import { ThemeSwitcher } from '~/components/shared/ThemeSwitcher';
-import { useSlidingIndicator } from '~/hooks/useSlidingIndicator';
-import { useVersionNoSuspense } from '~/hooks/useVersion';
+import { BackendSwitcher } from '~/features/backend/BackendSwitcher';
+import { useSlidingIndicator } from '~/lib/hooks';
 import { cn } from '~/lib/utils';
 import {
   clashAPIConfigAtom,
   clashAPIConfigsAtom,
   selectClashAPIConfig,
   selectedClashAPIConfigIndexAtom,
+  switchTheme,
+  themeAtom,
 } from '~/store/app';
-import { ClashAPIConfig } from '~/types';
+import { useVersionNoSuspense } from '~/store/version';
+import type { ClashAPIConfig } from '~/types';
+import { ThemeSwitcher } from '~/ui/ThemeSwitcher';
 
 import {
   ConfigIcon,
@@ -120,6 +122,7 @@ export default function SideBar() {
   const apiConfig = useAtomValue(clashAPIConfigAtom);
   const apiConfigs = useAtomValue(clashAPIConfigsAtom);
   const selectedClashAPIConfigIndex = useAtomValue(selectedClashAPIConfigIndexAtom);
+  const theme = useAtomValue(themeAtom);
   const { t } = useTranslation();
   const location = useLocation();
   const { containerRef, indicatorRef } = useSlidingIndicator('[aria-current="page"]');
@@ -167,7 +170,7 @@ export default function SideBar() {
           onSelect={onSelectBackend}
         />
         <div className="flex min-w-0 items-center gap-2">
-          <ThemeSwitcher />
+          <ThemeSwitcher theme={theme} onChange={switchTheme} />
           {version?.version ? (
             <span
               className="flex min-w-0 items-center gap-1.5 text-[0.8125rem] tabular-nums text-muted-foreground"

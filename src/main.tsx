@@ -1,11 +1,11 @@
-import '~/styles/tailwind.css';
+import '~/app/tailwind.css';
 
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 
 import App from './App';
 import { registerAppBootstrap } from './app/bootstrap';
-import i18n from './misc/i18n';
+import i18n from './i18n';
 import { dismissToast, toast } from './store/toast';
 import * as swRegistration from './swRegistration';
 

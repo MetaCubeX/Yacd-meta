@@ -1,11 +1,12 @@
 import { atom, getDefaultStore } from 'jotai';
 import { selectAtom } from 'jotai/utils';
 
-import { DEFAULT_LATENCY_TEST_URL, PROVIDER_HEALTHCHECK_TIMEOUT } from '~/misc/constants';
-import { loadState, saveState } from '~/misc/storage';
-import { trimTrailingSlash } from '~/misc/utils';
-import { StateApp, TabTitleConfig, TITLE_SEGMENT_KINDS } from '~/store/types';
+import { DEFAULT_LATENCY_TEST_URL, PROVIDER_HEALTHCHECK_TIMEOUT } from '~/lib/constants';
+import { loadState, saveState } from '~/lib/storage';
+import { trimTrailingSlash } from '~/lib/utils';
 import type { ClashAPIConfig } from '~/types';
+
+import { type StateApp, type TabTitleConfig, TITLE_SEGMENT_KINDS } from './types';
 
 const store = getDefaultStore();
 

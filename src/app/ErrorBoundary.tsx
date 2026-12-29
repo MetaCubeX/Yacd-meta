@@ -1,7 +1,6 @@
 import * as React from 'react';
 
-// import { getSentry } from '../misc/sentry';
-import { deriveMessageFromError, Err } from '../misc/errors';
+import { deriveMessageFromError, type Err } from '~/lib/errors';
 
 import ErrorBoundaryFallback from './ErrorBoundaryFallback';
 

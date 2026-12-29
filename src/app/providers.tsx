@@ -1,12 +1,18 @@
 import { Toast } from '@base-ui/react/toast';
-import { QueryClientProvider } from '@tanstack/react-query';
+import { QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import * as React from 'react';
 
-import ErrorBoundary from '~/app/ErrorBoundary';
-import { Toaster } from '~/components/ui/toast';
-import { TooltipProvider } from '~/components/ui/tooltip';
-import { queryClient } from '~/misc/query';
 import { toastManager } from '~/store/toast';
+import { TooltipProvider } from '~/ui/Tooltip';
+
+import ErrorBoundary from './ErrorBoundary';
+import { Toaster } from './Toaster';
+
+// NOTE: the global `suspense: true` default was removed in @tanstack/react-query v5.
+// Components that rely on suspense now use `useSuspenseQuery` directly.
+const queryClient = new QueryClient({
+  queryCache: new QueryCache(),
+});
 
 type Props = {
   children: React.ReactNode;

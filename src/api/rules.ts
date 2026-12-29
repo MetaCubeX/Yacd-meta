@@ -1,7 +1,8 @@
 import invariant from 'invariant';
 
-import { getURLAndInit } from '~/misc/request-helper';
-import { ClashAPIConfig } from '~/types';
+import type { ClashAPIConfig } from '~/types';
+
+import { getURLAndInit } from './request-helper';
 
 // const endpoint = '/rules';
 

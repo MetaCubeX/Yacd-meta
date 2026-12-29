@@ -1,10 +1,10 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 
-import SvgGithub from '~/components/shared/SvgGithub';
-import SvgYacd from '~/components/shared/SvgYacd';
+import SvgGithub from '~/ui/SvgGithub';
+import SvgYacd from '~/ui/SvgYacd';
 
-const yacdRepoIssueUrl = 'https://github.com/metacubex/yacd';
+const yacdRepoIssueUrl = 'https://github.com/MetaCubeX/Yacd-meta';
 
 const linkClass =
   'inline-flex items-center text-muted-foreground hover:text-primary active:text-primary [&_svg]:mr-[5px]';

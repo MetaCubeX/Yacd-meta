@@ -4,7 +4,7 @@ import type { Log } from '~/types';
 
 const LogSize = 300;
 
-/** 日志搜索词。过滤在组件里做，见 modules/logs/hooks 的 useFilteredLogs */
+/** 日志搜索词。过滤在组件里做，见 features/logs/hooks 的 useFilteredLogs */
 export const logFilterText = atom('');
 
 /**

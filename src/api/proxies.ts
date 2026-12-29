@@ -1,6 +1,7 @@
-import { DEFAULT_LATENCY_TEST_URL } from '../misc/constants';
-import { getURLAndInit } from '../misc/request-helper';
-import { ClashAPIConfig } from '../types';
+import { DEFAULT_LATENCY_TEST_URL } from '~/lib/constants';
+import type { ClashAPIConfig } from '~/types';
+
+import { getURLAndInit } from './request-helper';
 
 const endpoint = '/proxies';
 

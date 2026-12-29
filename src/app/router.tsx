@@ -9,30 +9,29 @@ import {
   useRoutes,
 } from 'react-router-dom';
 
-import SideBar from '~/app/SideBar';
-import { Head } from '~/components/shared/Head';
-import Loading from '~/components/shared/Loading';
-
-import BackendPage from '../pages/BackendPage';
-import ConfigPage from '../pages/ConfigPage';
-import ConnectionsPage from '../pages/ConnectionsPage';
-import HomePage from '../pages/HomePage';
-import LogsPage from '../pages/LogsPage';
-import ProxiesPage from '../pages/ProxiesPage';
-import RulesPage from '../pages/RulesPage';
-import StyleGuidePage from '../pages/StyleGuidePage';
+import Backend from '~/features/backend/Backend';
+import Config from '~/features/config/Config';
+import Connections from '~/features/connections/Connections';
+import Home from '~/features/home/Home';
+import Logs from '~/features/logs/Logs';
+import Proxies from '~/features/proxies/Proxies';
+import Rules from '~/features/rules/Rules';
+import StyleGuide from '~/features/styleguide/StyleGuide';
+import Loading from '~/ui/Loading';
 
 import APIDiscoveryContainer from './APIDiscoveryContainer';
+import { Head } from './Head';
+import SideBar from './SideBar';
 
 const routes = [
   { path: '/', element: <Navigate to="/proxies" replace /> },
-  { path: '/home', element: <HomePage /> },
-  { path: '/connections', element: <ConnectionsPage /> },
-  { path: '/configs', element: <ConfigPage /> },
-  { path: '/logs', element: <LogsPage /> },
-  { path: '/proxies', element: <ProxiesPage /> },
-  { path: '/rules', element: <RulesPage /> },
-  import.meta.env.DEV ? { path: '/style', element: <StyleGuidePage /> } : false,
+  { path: '/home', element: <Home /> },
+  { path: '/connections', element: <Connections /> },
+  { path: '/configs', element: <Config /> },
+  { path: '/logs', element: <Logs /> },
+  { path: '/proxies', element: <Proxies /> },
+  { path: '/rules', element: <Rules /> },
+  import.meta.env.DEV ? { path: '/style', element: <StyleGuide /> } : false,
 ].filter(Boolean) as RouteObject[];
 
 function DashboardRouter() {
@@ -63,7 +62,7 @@ export function AppRouter() {
       <Suspense fallback={<Loading />}>
         <HashRouter>
           <Routes>
-            <Route path="/backend" element={<BackendPage />} />
+            <Route path="/backend" element={<Backend />} />
             <Route path="*" element={<DashboardRouter />} />
           </Routes>
         </HashRouter>

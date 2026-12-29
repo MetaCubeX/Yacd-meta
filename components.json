@@ -5,17 +5,17 @@
   "tsx": true,
   "tailwind": {
     "config": "",
-    "css": "src/styles/tailwind.css",
+    "css": "src/app/tailwind.css",
     "baseColor": "slate",
     "cssVariables": true,
     "prefix": ""
   },
   "iconLibrary": "lucide",
   "aliases": {
-    "components": "~/components",
+    "components": "~/ui",
     "utils": "~/lib/utils",
-    "ui": "~/components/ui",
+    "ui": "~/ui",
     "lib": "~/lib",
-    "hooks": "~/hooks"
+    "hooks": "~/lib/hooks"
   }
 }

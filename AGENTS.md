@@ -5,7 +5,7 @@ Pure frontend SPA dashboard for Clash / mihomo (Clash.Meta). Communicates direct
 ## Tech Stack
 
 - Framework and language: React 19, TypeScript 7 (Go rewrite; incompatible with ESLint / `typescript-eslint`), Vite 8, React Router 7 (`HashRouter`).
-- Styling and UI: Tailwind CSS v4 (`@tailwindcss/vite`), Base UI (`@base-ui/react`) + shadcn/ui primitives (`src/components/ui/`), Lucide icons (`lucide-react`), Lightweight Charts 5, react-window, dnd-kit, i18next.
+- Styling and UI: Tailwind CSS v4 (`@tailwindcss/vite`), Base UI (`@base-ui/react`) + shadcn/ui primitives (`src/ui/`), Lucide icons (`lucide-react`), Lightweight Charts 5, react-window, dnd-kit, i18next.
 - State management: TanStack Query 5 (server state) + Jotai 3 (client state).
 - Package manager and toolchain: Bun (enforced via `packageManager`), oxlint, oxfmt.
 
@@ -26,10 +26,11 @@ bun format        # Format and sort imports (oxfmt src; bun format:check to veri
 
 ## Architecture and Dependency Rules
 
-- Enforce strict one-way layered dependencies: `app -> pages -> components -> modules -> store -> api`.
-- `src/components/*` must not import from `src/api/*` at runtime (`import type` only). Place API calls and mutations in `src/modules/<feature>/hooks.ts`.
-- `src/modules/*` must not import from `src/components/*`.
-- Keep only feature subdirectories (plus `ui/` and `shared/`) under `src/components/`; do not place loose `.tsx` files at its root.
+- Top-level `src/` structure has 7 directories: `app/`, `features/`, `ui/`, `store/`, `api/`, `lib/`, `i18n/`.
+- Enforce one-way layered dependencies: `app -> features -> (ui, store, api, lib)` and `store -> api -> lib`.
+- Keep `src/ui/` strictly stateless and business-agnostic: do not import from `src/store/*`, `src/api/*`, `src/features/*`, or `src/app/*`.
+- Keep `src/api/` free of React/Jotai/TanStack Query and `src/store/*` imports; backend protocol types live in `src/api/types.ts` (and per-endpoint files), while client state types live in `src/store/types.ts`.
+- Keep `src/features/<feature>/` self-contained (components, hooks, utils together). Place API calls and React Query mutations in `hooks.ts` / `utils.ts` inside each feature directory rather than calling `src/api/*` directly from `.tsx` components (`import type` is fine).
 - Use the `~/*` path alias (mapped to `src/*`) for cross-directory imports, and `./` within the same directory.
 - Use TanStack Query for server state and Jotai for client state.
 - Switching or editing the active backend config clears in-flight requests and WebSockets via `window.location.reload()`. Preserve this behavior when modifying backend management logic.
@@ -37,15 +38,15 @@ bun format        # Format and sort imports (oxfmt src; bun format:check to veri
 ## Idioms and Conventions
 
 ```ts
-// Good: build requests via request-helper, call through module hooks, surface errors with readErrorMessage + toast
-import { getURLAndInit, readErrorMessage } from '~/misc/request-helper';
+// Good: build requests via request-helper, call through feature hooks, surface errors with readErrorMessage + toast
+import { getURLAndInit, readErrorMessage } from '~/api/request-helper';
 import { toast } from '~/store/toast';
 
 const { url, init } = getURLAndInit(apiConfig);
 const res = await fetch(url + '/proxies', init);
 if (!res.ok) toast('error', await readErrorMessage(res));
 
-// Bad: importing ~/api/* in a component, hand-building Authorization headers, or displaying res.statusText directly
+// Bad: calling ~/api/* directly in a .tsx component, hand-building Authorization headers, or displaying res.statusText directly
 ```
 
 - Roll back Query cache and trigger `toast` when an optimistic update fails (see `useSwitchProxy`).

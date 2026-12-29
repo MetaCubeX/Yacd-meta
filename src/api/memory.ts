@@ -1,6 +1,6 @@
-import { ClashAPIConfig } from '~/types';
+import type { ClashAPIConfig } from '~/types';
 
-import { buildWebSocketURL, getURLAndInit } from '../misc/request-helper';
+import { buildWebSocketURL, getURLAndInit } from './request-helper';
 
 const endpoint = '/memory';
 const textDecoder = new TextDecoder('utf-8');

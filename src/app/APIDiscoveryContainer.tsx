@@ -1,8 +1,8 @@
 import { useAtomValue } from 'jotai';
 
-import APIDiscovery from '~/components/backend/APIDiscovery';
-import { useBackendDiscovery } from '~/modules/backend/hooks';
-import BackendPage from '~/pages/BackendPage';
+import APIDiscovery from '~/features/backend/APIDiscovery';
+import Backend from '~/features/backend/Backend';
+import { useBackendDiscovery } from '~/features/backend/hooks';
 import { clashAPIConfigAtom } from '~/store/app';
 
 export default function APIDiscoveryContainer() {
@@ -11,7 +11,7 @@ export default function APIDiscoveryContainer() {
 
   return (
     <APIDiscovery isOpen={isOpen} onRequestClose={closeAPIConfigModal}>
-      <BackendPage />
+      <Backend />
     </APIDiscovery>
   );
 }

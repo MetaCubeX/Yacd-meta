@@ -1,6 +1,7 @@
-import { getURLAndInit } from '~/misc/request-helper';
-import { ClashGeneralConfig, TunPartial } from '~/store/types';
-import { ClashAPIConfig } from '~/types';
+import type { ClashAPIConfig } from '~/types';
+
+import { getURLAndInit } from './request-helper';
+import type { ClashGeneralConfig, TunPartial } from './types';
 
 const endpoint = '/configs';
 const flushFakeIPPoolEndpoint = '/cache/fakeip/flush';

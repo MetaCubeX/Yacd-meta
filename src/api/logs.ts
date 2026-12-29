@@ -1,7 +1,7 @@
-import { pad0 } from '~/misc/utils';
-import { Log, LogsAPIConfig } from '~/types';
+import { pad0 } from '~/lib/utils';
+import type { Log, LogsAPIConfig } from '~/types';
 
-import { buildLogsWebSocketURL, getURLAndInit } from '../misc/request-helper';
+import { buildLogsWebSocketURL, getURLAndInit } from './request-helper';
 
 type AppendLogFn = (x: Log) => void;
 enum WebSocketReadyState {

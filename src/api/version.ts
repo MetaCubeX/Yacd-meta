@@ -1,5 +1,6 @@
-import { getURLAndInit } from '~/misc/request-helper';
-import { ClashAPIConfig } from '~/types';
+import type { ClashAPIConfig } from '~/types';
+
+import { getURLAndInit } from './request-helper';
 
 /** VersionData is GET /version reduced to what the UI needs. `version` is absent when the request failed. */
 export type VersionData = {
