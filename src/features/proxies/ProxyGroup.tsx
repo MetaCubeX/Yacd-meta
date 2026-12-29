@@ -49,6 +49,7 @@ type Props = {
   delay: DelayMapping;
   proxies: ProxiesMapping;
   isOpen: boolean;
+  skipTransitionKey: number;
   httpsLatencyTest: boolean;
   apiConfig: ClashAPIConfig;
   appConfig: ProxiesAppConfig;
@@ -59,6 +60,7 @@ export const ProxyGroup = memo(function ProxyGroup({
   delay,
   proxies,
   isOpen,
+  skipTransitionKey,
   httpsLatencyTest,
   apiConfig,
   appConfig,
@@ -187,7 +189,7 @@ export const ProxyGroup = memo(function ProxyGroup({
         renderDots={() => <ProxyListSummaryView {...listProps} />}
       />
 
-      <Collapsible isOpen={effectiveIsOpen}>
+      <Collapsible isOpen={effectiveIsOpen} skipTransitionKey={skipTransitionKey}>
         {appConfig.proxyGroupByProvider ? (
           <ProxyListGroupedByProvider {...listProps} />
         ) : (

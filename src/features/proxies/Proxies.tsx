@@ -1,6 +1,7 @@
 import { useAtomValue } from 'jotai';
 import * as React from 'react';
 
+import type { ProxyItem } from '~/api/types';
 import { cn } from '~/lib/utils';
 import { clashAPIConfigAtom, collapsibleIsOpenAtom, proxiesAppConfigAtom } from '~/store/app';
 import { ClashAPIConfig } from '~/types';
@@ -93,11 +94,30 @@ function ProxiesContent({ collapsibleIsOpen, apiConfig, appConfig }: ContentProp
     [visibleProviders],
   );
 
+  const groupsContainerRef = React.useRef<HTMLDivElement>(null);
+  const getCollapseItemCount = React.useCallback(
+    (name: string) => {
+      if (activeTab === 'proxies') {
+        const group = proxies[name] as (ProxyItem & { all?: string[] }) | undefined;
+        return group?.all?.length ?? 0;
+      }
+      return proxyProviders.find((item) => item.name === name)?.proxies.length ?? 0;
+    },
+    [activeTab, proxies, proxyProviders],
+  );
+
   // 折叠是视图操作，只作用于搜索后可见的卡片
-  const [toggleCollapseAll, allCollapsed] = useCollapseAll({
+  const {
+    toggleAll: toggleCollapseAll,
+    allCollapsed,
+    deferredKeys: deferredCollapseKeys,
+    skipVersions: collapseSkipVersions,
+  } = useCollapseAll({
     prefix: activeTab === 'proxies' ? 'proxyGroup' : 'proxyProvider',
     names: activeTab === 'proxies' ? visibleGroupNames : visibleProviderNames,
     collapsibleIsOpen,
+    containerRef: groupsContainerRef,
+    getItemCount: getCollapseItemCount,
   });
 
   const [testAll, isTestingLatency] = useTestAllLatency(apiConfig, appConfig);
@@ -120,48 +140,72 @@ function ProxiesContent({ collapsibleIsOpen, apiConfig, appConfig }: ContentProp
             counts={kindFilter.counts}
           />
         ) : null}
-        <div className={containerClassName}>
+        <div ref={groupsContainerRef} className={containerClassName}>
           {proxyGroups.map((column, i) => (
             <div key={i} className={columnClassName}>
-              {column.map(({ name, i: originalIndex }) => (
-                <div className={groupWrapperClass} key={name} style={{ order: originalIndex }}>
-                  <ProxyGroup
-                    name={name}
-                    delay={delay}
-                    apiConfig={apiConfig}
-                    appConfig={appConfig}
-                    proxies={proxies}
-                    isOpen={Boolean(collapsibleIsOpen[`proxyGroup:${name}`])}
-                    httpsLatencyTest={httpsLatencyTest}
-                  />
-                </div>
-              ))}
+              {column.map(({ name, i: originalIndex }) => {
+                const collapseKey = `proxyGroup:${name}`;
+                return (
+                  <div
+                    className={groupWrapperClass}
+                    key={name}
+                    style={{ order: originalIndex }}
+                    data-collapse-key={collapseKey}
+                  >
+                    <ProxyGroup
+                      name={name}
+                      delay={delay}
+                      apiConfig={apiConfig}
+                      appConfig={appConfig}
+                      proxies={proxies}
+                      isOpen={
+                        Boolean(collapsibleIsOpen[collapseKey]) &&
+                        !deferredCollapseKeys.has(collapseKey)
+                      }
+                      skipTransitionKey={collapseSkipVersions[collapseKey] ?? 0}
+                      httpsLatencyTest={httpsLatencyTest}
+                    />
+                  </div>
+                );
+              })}
             </div>
           ))}
         </div>
       </>
     ) : (
-      <div className={containerClassName}>
+      <div ref={groupsContainerRef} className={containerClassName}>
         {providers.map((column, i) => (
           <div key={i} className={columnClassName}>
-            {column.map(({ item, i: originalIndex }) => (
-              <div className={groupWrapperClass} key={item.name} style={{ order: originalIndex }}>
-                <ProxyProvider
-                  name={item.name}
-                  proxies={item.proxies}
-                  type={item.type}
-                  vehicleType={item.vehicleType}
-                  updatedAt={item.updatedAt}
-                  subscriptionInfo={item.subscriptionInfo}
-                  proxyMapping={proxies}
-                  httpsLatencyTest={httpsLatencyTest}
-                  delay={delay}
-                  isOpen={Boolean(collapsibleIsOpen[`proxyProvider:${item.name}`])}
-                  apiConfig={apiConfig}
-                  appConfig={appConfig}
-                />
-              </div>
-            ))}
+            {column.map(({ item, i: originalIndex }) => {
+              const collapseKey = `proxyProvider:${item.name}`;
+              return (
+                <div
+                  className={groupWrapperClass}
+                  key={item.name}
+                  style={{ order: originalIndex }}
+                  data-collapse-key={collapseKey}
+                >
+                  <ProxyProvider
+                    name={item.name}
+                    proxies={item.proxies}
+                    type={item.type}
+                    vehicleType={item.vehicleType}
+                    updatedAt={item.updatedAt}
+                    subscriptionInfo={item.subscriptionInfo}
+                    proxyMapping={proxies}
+                    httpsLatencyTest={httpsLatencyTest}
+                    delay={delay}
+                    isOpen={
+                      Boolean(collapsibleIsOpen[collapseKey]) &&
+                      !deferredCollapseKeys.has(collapseKey)
+                    }
+                    skipTransitionKey={collapseSkipVersions[collapseKey] ?? 0}
+                    apiConfig={apiConfig}
+                    appConfig={appConfig}
+                  />
+                </div>
+              );
+            })}
           </div>
         ))}
       </div>

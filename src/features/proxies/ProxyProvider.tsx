@@ -35,6 +35,7 @@ type Props = {
   proxyMapping: ProxiesMapping;
   httpsLatencyTest: boolean;
   isOpen: boolean;
+  skipTransitionKey: number;
   apiConfig: ClashAPIConfig;
   appConfig: ProxiesAppConfig;
 };
@@ -49,6 +50,7 @@ export const ProxyProvider = memo(function ProxyProvider({
   proxyMapping,
   httpsLatencyTest,
   isOpen,
+  skipTransitionKey,
   apiConfig,
   appConfig,
 }: Props) {
@@ -152,7 +154,7 @@ export const ProxyProvider = memo(function ProxyProvider({
         renderDots={() => <ProxyListSummaryView {...listProps} />}
       />
 
-      <Collapsible isOpen={effectiveIsOpen}>
+      <Collapsible isOpen={effectiveIsOpen} skipTransitionKey={skipTransitionKey}>
         <ProxyList {...listProps} />
       </Collapsible>
     </ProxyCard>

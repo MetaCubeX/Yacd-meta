@@ -432,10 +432,15 @@ export function updateCollapsibleIsOpen(prefix: string, name: string, v: boolean
 /** 一次性展开/收起同一前缀下的多个分组（代理页的「全部收起 / 全部展开」） */
 export function updateCollapsibleIsOpenBulk(prefix: string, names: string[], v: boolean) {
   commitAppState((prev) => {
+    let changed = false;
     const collapsibleIsOpen = { ...prev.collapsibleIsOpen };
     for (const name of names) {
-      collapsibleIsOpen[`${prefix}:${name}`] = v;
+      const key = `${prefix}:${name}`;
+      if (Boolean(collapsibleIsOpen[key]) !== v) {
+        collapsibleIsOpen[key] = v;
+        changed = true;
+      }
     }
-    return { ...prev, collapsibleIsOpen };
+    return changed ? { ...prev, collapsibleIsOpen } : prev;
   }, true);
 }

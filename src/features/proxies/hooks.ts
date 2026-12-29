@@ -43,7 +43,7 @@ import {
   withTimeout,
 } from './utils';
 
-const { useCallback, useEffect, useMemo, useRef, useState } = React;
+const { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } = React;
 
 const PROXIES_QUERY_KEY = '/proxies';
 
@@ -646,27 +646,335 @@ export function useProxiesPage({
   };
 }
 
+const SLIDE_DURATION = 220;
+const ENTER_DURATION = 260;
+const EASING = 'cubic-bezier(0.22, 1, 0.36, 1)';
+const MAX_SLIDE = 140;
+const ENTER_OFFSET = 16;
+const PANEL_ENTER_OFFSET = 12;
+const STAGGER_MS = 18;
+const MAX_STAGGER_MS = 150;
+const PANEL_ENTER_DELAY_MS = 40;
+const BULK_EXPAND_DEFER_MS = 320;
+const EMPTY_STRING_SET: ReadonlySet<string> = new Set();
+const EMPTY_SKIP_VERSIONS: Record<string, number> = {};
+
+const reduceMotion =
+  typeof window === 'undefined' ? null : window.matchMedia('(prefers-reduced-motion: reduce)');
+
+type CardSnapshot = {
+  top: number;
+  visible: boolean;
+  opacity: number;
+};
+
+type PendingBulkMotion = {
+  before: Map<string, CardSnapshot>;
+  newlyExpandedKeys: ReadonlySet<string>;
+};
+
+function estimateExpandedAddedHeight(itemCount: number, cardWidth: number): number {
+  if (itemCount <= 0) return 0;
+  const minTileWidth = window.innerWidth <= 480 ? 140 : 180;
+  const innerWidth = Math.max(minTileWidth, cardWidth - 28);
+  const cols = Math.max(1, Math.floor((innerWidth + 8) / (minTileWidth + 8)));
+  const rows = Math.ceil(itemCount / cols);
+  // Slightly conservative row height (~56px tile + 8px gap) so cards remaining visible
+  // after expansion mount immediately instead of popping in after the defer window.
+  return rows * 58 + 12;
+}
+
+function planBulkToggle({
+  container,
+  prefix,
+  names,
+  nextOpen,
+  collapsibleIsOpen,
+  getItemCount,
+  runningAnims,
+}: {
+  container: HTMLElement | null;
+  prefix: string;
+  names: string[];
+  nextOpen: boolean;
+  collapsibleIsOpen: Record<string, boolean>;
+  getItemCount: (name: string) => number;
+  runningAnims: Map<string, Animation>;
+}): {
+  skipKeys: string[];
+  deferredKeys: Set<string>;
+  before: Map<string, CardSnapshot>;
+} {
+  const changingKeys = new Set<string>();
+  for (const name of names) {
+    const key = `${prefix}:${name}`;
+    if (Boolean(collapsibleIsOpen[key]) !== nextOpen) {
+      changingKeys.add(key);
+    }
+  }
+
+  const before = new Map<string, CardSnapshot>();
+  const deferredKeys = new Set<string>();
+
+  if (changingKeys.size === 0 || !container) {
+    return { skipKeys: [...changingKeys], deferredKeys, before };
+  }
+
+  const viewportHeight = window.innerHeight;
+  const expandCandidates: { key: string; name: string; rect: DOMRect }[] = [];
+
+  for (const el of container.querySelectorAll<HTMLElement>('[data-collapse-key]')) {
+    const key = el.dataset.collapseKey;
+    if (!key) continue;
+    const rect = el.getBoundingClientRect();
+    const visible = rect.bottom > 0 && rect.top < viewportHeight;
+    const running = runningAnims.get(key);
+    before.set(key, {
+      top: rect.top,
+      visible,
+      opacity: running ? Number(getComputedStyle(el).opacity) : 0,
+    });
+    if (nextOpen && changingKeys.has(key)) {
+      expandCandidates.push({ key, name: key.slice(prefix.length + 1), rect });
+    }
+  }
+
+  if (nextOpen) {
+    expandCandidates.sort((a, b) => a.rect.top - b.rect.top);
+    const columnExtraHeight = new Map<number, number>();
+    const visibleLimit = viewportHeight + 160;
+
+    for (const { key, name, rect } of expandCandidates) {
+      // Expand cards above the viewport immediately so scroll position does not shift later.
+      if (rect.bottom <= 0) continue;
+
+      const colKey = Math.round(rect.left / 50);
+      const extra = columnExtraHeight.get(colKey) ?? 0;
+      if (rect.top + extra < visibleLimit) {
+        columnExtraHeight.set(
+          colKey,
+          extra + estimateExpandedAddedHeight(getItemCount(name), rect.width),
+        );
+      } else {
+        deferredKeys.add(key);
+      }
+    }
+  }
+
+  const skipKeys: string[] = [];
+  for (const key of changingKeys) {
+    if (!deferredKeys.has(key)) {
+      skipKeys.push(key);
+    }
+  }
+
+  return { skipKeys, deferredKeys, before };
+}
+
 /**
  * 「全部收起 / 全部展开」：只要当前标签页下还有展开的分组就收起全部，
  * 全部已收起时再点则展开全部。
+ * 批量切换跳过 Base UI 的逐帧 height 布局动画，改为一步落位后对视口内卡片播放纯合成层
+ * FLIP 位移与错峰淡入（参考短距平移 / 长距上浮淡入），视口下方待展开卡片在动画后静默挂载。
  */
 export function useCollapseAll({
   prefix,
   names,
   collapsibleIsOpen,
+  containerRef,
+  getItemCount,
 }: {
   prefix: string;
   names: string[];
   collapsibleIsOpen: Record<string, boolean>;
-}): [() => void, boolean] {
+  containerRef: React.RefObject<HTMLDivElement | null>;
+  getItemCount: (name: string) => number;
+}) {
+  const [deferredKeys, setDeferredKeys] = useState<ReadonlySet<string>>(EMPTY_STRING_SET);
+  const [skipVersions, setSkipVersions] = useState<Record<string, number>>(EMPTY_SKIP_VERSIONS);
+  const [motionTick, setMotionTick] = useState(0);
+  const deferTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pendingMotionRef = useRef<PendingBulkMotion | null>(null);
+  const animsRef = useRef<Map<string, Animation>>(new Map());
+
+  const cancelAnims = useCallback(() => {
+    for (const anim of animsRef.current.values()) anim.cancel();
+    animsRef.current.clear();
+  }, []);
+
+  const clearDeferredTimer = useCallback(() => {
+    if (deferTimerRef.current !== null) {
+      clearTimeout(deferTimerRef.current);
+      deferTimerRef.current = null;
+    }
+  }, []);
+
+  useEffect(() => {
+    clearDeferredTimer();
+    cancelAnims();
+    pendingMotionRef.current = null;
+    setDeferredKeys(EMPTY_STRING_SET);
+  }, [prefix, clearDeferredTimer, cancelAnims]);
+
+  useEffect(
+    () => () => {
+      clearDeferredTimer();
+      cancelAnims();
+    },
+    [clearDeferredTimer, cancelAnims],
+  );
+
+  useLayoutEffect(() => {
+    const pending = pendingMotionRef.current;
+    if (!pending) return;
+    pendingMotionRef.current = null;
+
+    cancelAnims();
+
+    const container = containerRef.current;
+    if (!container || reduceMotion?.matches) return;
+
+    const viewportHeight = window.innerHeight;
+    const visibleAfter: { key: string; el: HTMLElement; rect: DOMRect }[] = [];
+    for (const el of container.querySelectorAll<HTMLElement>('[data-collapse-key]')) {
+      const key = el.dataset.collapseKey;
+      if (!key) continue;
+      const rect = el.getBoundingClientRect();
+      if (rect.bottom > 0 && rect.top < viewportHeight) {
+        visibleAfter.push({ key, el, rect });
+      }
+    }
+
+    visibleAfter.sort((a, b) => a.rect.top - b.rect.top || a.rect.left - b.rect.left);
+
+    const track = (id: string, anim: Animation) => {
+      animsRef.current.set(id, anim);
+      const cleanup = () => {
+        if (animsRef.current.get(id) === anim) animsRef.current.delete(id);
+      };
+      anim.onfinish = cleanup;
+      anim.oncancel = cleanup;
+    };
+
+    let enterIndex = 0;
+    let panelEnterIndex = 0;
+
+    for (const { key, el, rect } of visibleAfter) {
+      const prev = pending.before.get(key);
+      const deltaY = prev === undefined ? undefined : prev.top - rect.top;
+      let cardFadedIn = false;
+
+      if (prev?.visible && deltaY !== undefined && Math.abs(deltaY) <= MAX_SLIDE) {
+        if (Math.abs(deltaY) >= 1) {
+          track(
+            key,
+            el.animate([{ transform: `translateY(${deltaY}px)` }, { transform: 'translateY(0)' }], {
+              duration: SLIDE_DURATION,
+              easing: EASING,
+            }),
+          );
+        }
+      } else if (deltaY === undefined || Math.abs(deltaY) >= 1) {
+        const fromBelow = deltaY === undefined ? true : deltaY > 0;
+        const startY = fromBelow ? ENTER_OFFSET : -ENTER_OFFSET;
+        const delay = Math.min(enterIndex++ * STAGGER_MS, MAX_STAGGER_MS);
+        track(
+          key,
+          el.animate(
+            [
+              { opacity: prev?.opacity ?? 0, transform: `translateY(${startY}px)` },
+              { opacity: 1, transform: 'translateY(0)' },
+            ],
+            { duration: ENTER_DURATION, delay, easing: EASING, fill: 'backwards' },
+          ),
+        );
+        cardFadedIn = true;
+      }
+
+      if (!cardFadedIn && pending.newlyExpandedKeys.has(key)) {
+        const panel = el.querySelector<HTMLElement>('[data-collapse-panel]');
+        if (panel) {
+          const delay =
+            Math.min(panelEnterIndex++ * STAGGER_MS, MAX_STAGGER_MS) + PANEL_ENTER_DELAY_MS;
+          track(
+            `${key}:panel`,
+            panel.animate(
+              [
+                { opacity: 0, transform: `translateY(${-PANEL_ENTER_OFFSET}px)` },
+                { opacity: 1, transform: 'translateY(0)' },
+              ],
+              { duration: ENTER_DURATION, delay, easing: EASING, fill: 'backwards' },
+            ),
+          );
+        }
+      }
+    }
+  }, [motionTick, containerRef, cancelAnims]);
+
   const allCollapsed = useMemo(
     () => !names.some((name) => collapsibleIsOpen[`${prefix}:${name}`]),
     [names, collapsibleIsOpen, prefix],
   );
 
   const toggleAll = useCallback(() => {
-    updateCollapsibleIsOpenBulk(prefix, names, allCollapsed);
-  }, [prefix, names, allCollapsed]);
+    clearDeferredTimer();
+    const nextOpen = allCollapsed;
+    const {
+      skipKeys,
+      deferredKeys: nextDeferred,
+      before,
+    } = planBulkToggle({
+      container: containerRef.current,
+      prefix,
+      names,
+      nextOpen,
+      collapsibleIsOpen,
+      getItemCount,
+      runningAnims: animsRef.current,
+    });
 
-  return [toggleAll, allCollapsed];
+    if (skipKeys.length > 0) {
+      setSkipVersions((prev) => {
+        const next = { ...prev };
+        for (const key of skipKeys) {
+          next[key] = (next[key] ?? 0) + 1;
+        }
+        return next;
+      });
+    }
+
+    pendingMotionRef.current = {
+      before,
+      newlyExpandedKeys: nextOpen ? new Set(skipKeys) : EMPTY_STRING_SET,
+    };
+    setMotionTick((t) => t + 1);
+    setDeferredKeys(nextDeferred.size > 0 ? nextDeferred : EMPTY_STRING_SET);
+    updateCollapsibleIsOpenBulk(prefix, names, nextOpen);
+
+    if (nextDeferred.size > 0) {
+      deferTimerRef.current = setTimeout(() => {
+        deferTimerRef.current = null;
+        React.startTransition(() => {
+          setSkipVersions((prev) => {
+            const next = { ...prev };
+            for (const key of nextDeferred) {
+              next[key] = (next[key] ?? 0) + 1;
+            }
+            return next;
+          });
+          setDeferredKeys(EMPTY_STRING_SET);
+        });
+      }, BULK_EXPAND_DEFER_MS);
+    }
+  }, [
+    prefix,
+    names,
+    allCollapsed,
+    collapsibleIsOpen,
+    containerRef,
+    getItemCount,
+    clearDeferredTimer,
+  ]);
+
+  return { toggleAll, allCollapsed, deferredKeys, skipVersions };
 }
