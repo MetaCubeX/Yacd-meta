@@ -1,4 +1,4 @@
-import { Eye, EyeOff, PenLine, Trash2 } from 'lucide-react';
+import { Copy, Eye, EyeOff, PenLine, Trash2 } from 'lucide-react';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -14,6 +14,7 @@ type Props = {
   onRemove: (x: ClashAPIConfig) => void;
   onSelect: (x: ClashAPIConfig) => void;
   onEdit: (x: ClashAPIConfig) => void;
+  onDuplicate: (x: ClashAPIConfig) => void;
 };
 
 const iconBtnClass =
@@ -26,6 +27,7 @@ export function BackendList({
   onRemove,
   onSelect,
   onEdit,
+  onDuplicate,
 }: Props) {
   return (
     <ul className="m-0 p-0 list-none flex flex-col gap-2">
@@ -34,6 +36,7 @@ export function BackendList({
           key={item.baseURL + item.secret}
           baseURL={item.baseURL}
           secret={item.secret}
+          alias={item.alias}
           isSelected={idx === selectedClashAPIConfigIndex}
           isEditing={
             editing != null && editing.baseURL === item.baseURL && editing.secret === item.secret
@@ -41,6 +44,7 @@ export function BackendList({
           onRemove={onRemove}
           onSelect={onSelect}
           onEdit={onEdit}
+          onDuplicate={onDuplicate}
         />
       ))}
     </ul>
@@ -50,23 +54,29 @@ export function BackendList({
 function Item({
   baseURL,
   secret,
+  alias,
   isSelected,
   isEditing,
   onRemove,
   onSelect,
   onEdit,
+  onDuplicate,
 }: {
   baseURL: string;
   secret?: string;
+  alias?: string;
   isSelected: boolean;
   isEditing: boolean;
   onRemove: (x: ClashAPIConfig) => void;
   onSelect: (x: ClashAPIConfig) => void;
   onEdit: (x: ClashAPIConfig) => void;
+  onDuplicate: (x: ClashAPIConfig) => void;
 }) {
   const { t } = useTranslation();
   const [show, toggle] = useToggle();
   const SecretIcon = show ? EyeOff : Eye;
+  const trimmedAlias = alias?.trim();
+  const config: ClashAPIConfig = { baseURL, secret, alias };
 
   return (
     <li
@@ -80,7 +90,7 @@ function Item({
         type="button"
         className="flex-1 min-w-0 flex items-center gap-2.5 py-1.5 px-2 appearance-none border-0 rounded-lg bg-transparent text-inherit font-sans text-left cursor-pointer focus-visible:outline-2 focus-visible:outline-ring focus-visible:-outline-offset-2"
         title={isSelected ? undefined : t('use_this_backend')}
-        onClick={() => onSelect({ baseURL, secret })}
+        onClick={() => onSelect(config)}
       >
         <span
           className={cn(
@@ -89,7 +99,16 @@ function Item({
           )}
         />
         <span className="min-w-0 flex flex-col gap-0.5">
-          <span className="text-sm text-foreground-strong truncate">{baseURL}</span>
+          {trimmedAlias ? (
+            <>
+              <span className="text-sm font-medium text-foreground-strong truncate">
+                {trimmedAlias}
+              </span>
+              <span className="text-xs text-muted-foreground font-mono truncate">{baseURL}</span>
+            </>
+          ) : (
+            <span className="text-sm text-foreground-strong truncate">{baseURL}</span>
+          )}
           <span className="text-[0.72rem] text-muted-foreground truncate">
             {secret ? (show ? secret : '••••••••') : t('backend_no_secret')}
           </span>
@@ -115,8 +134,17 @@ function Item({
         ) : null}
         <button
           type="button"
+          className={iconBtnClass}
+          onClick={() => onDuplicate(config)}
+          title={t('duplicate_backend')}
+          aria-label={t('duplicate_backend')}
+        >
+          <Copy size={16} />
+        </button>
+        <button
+          type="button"
           className={cn(iconBtnClass, isEditing && 'text-accent-soft-foreground bg-accent-soft')}
-          onClick={() => onEdit({ baseURL, secret })}
+          onClick={() => onEdit(config)}
           title={t('edit_backend')}
           aria-label={t('edit_backend')}
         >
@@ -129,7 +157,7 @@ function Item({
             'hover:enabled:text-destructive hover:enabled:bg-destructive-soft',
           )}
           disabled={isSelected}
-          onClick={() => onRemove({ baseURL, secret })}
+          onClick={() => onRemove(config)}
           title={t('remove_backend')}
           aria-label={t('remove_backend')}
         >

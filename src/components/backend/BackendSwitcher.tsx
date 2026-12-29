@@ -6,7 +6,12 @@ import { Link } from 'react-router-dom';
 import { Popover } from '~/components/shared/Popover';
 import { cn } from '~/lib/utils';
 import { useBackendReachability } from '~/modules/backend/hooks';
-import type { ConnectionTestResult } from '~/modules/backend/utils';
+import {
+  displayHost,
+  formatBackendName,
+  formatBackendTooltip,
+  type ConnectionTestResult,
+} from '~/modules/backend/utils';
 import type { ClashAPIConfig } from '~/types';
 
 const { useCallback, useState } = React;
@@ -54,7 +59,7 @@ export function BackendSwitcher({ apiConfigs, selectedIndex, status, onSelect }:
             'flex-1 min-w-0 flex items-center gap-2 py-2 px-2.5 appearance-none border border-transparent rounded-[10px] bg-accent text-foreground font-sans text-sm cursor-pointer transition-[border-color] duration-150 hover:border-separator focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2',
             isOpen && 'border-separator',
           )}
-          title={current?.baseURL}
+          title={current ? formatBackendTooltip(current) : undefined}
           aria-label={t('switch_backend')}
           aria-haspopup="dialog"
           aria-expanded={isOpen}
@@ -62,7 +67,7 @@ export function BackendSwitcher({ apiConfigs, selectedIndex, status, onSelect }:
         >
           <span className={cn(dotBaseClass, statusClass[status])} />
           <span className="flex-1 min-w-0 truncate text-left tabular-nums">
-            {current ? displayHost(current.baseURL) : ''}
+            {current ? formatBackendName(current, true) : ''}
           </span>
           <ChevronsUpDown className="shrink-0 size-4 text-muted-foreground" />
         </button>
@@ -74,18 +79,24 @@ export function BackendSwitcher({ apiConfigs, selectedIndex, status, onSelect }:
           {apiConfigs.map((config, idx) => {
             const isSelected = idx === selectedIndex;
             const result = results[idx];
+            const hasAlias = Boolean(config.alias?.trim());
             return (
               <li key={config.baseURL + config.secret}>
                 <button
                   type="button"
                   className={cn(itemClass, isSelected && 'bg-node-active hover:bg-node-active')}
-                  title={config.baseURL}
+                  title={formatBackendTooltip(config)}
                   aria-current={isSelected ? 'true' : undefined}
                   onClick={() => (isSelected ? close() : onSelect(config))}
                 >
                   <span className={cn(dotBaseClass, statusDotClass(result))} />
                   <span className="flex-1 min-w-0 flex flex-col gap-0.5">
-                    <span className="truncate tabular-nums">{displayHost(config.baseURL)}</span>
+                    <span className="truncate tabular-nums">{formatBackendName(config, true)}</span>
+                    {hasAlias ? (
+                      <span className="truncate text-[0.7rem] text-muted-foreground tabular-nums">
+                        {displayHost(config.baseURL)}
+                      </span>
+                    ) : null}
                     <span
                       className={cn(
                         'truncate text-xs text-muted-foreground',
@@ -110,11 +121,6 @@ export function BackendSwitcher({ apiConfigs, selectedIndex, status, onSelect }:
       </div>
     </Popover>
   );
-}
-
-// 侧边栏只有 180px 宽，协议前缀占地方又几乎不提供信息，完整地址放在 title 里
-function displayHost(baseURL: string) {
-  return baseURL.replace(/^https?:\/\//, '');
 }
 
 function statusDotClass(result: ConnectionTestResult | undefined) {

@@ -29,6 +29,7 @@ export function useBackendConfigForm({
 }) {
   const [fields, setFields] = useState<BackendFields>(DEFAULT_BACKEND_FIELDS);
   const [secret, setSecret] = useState('');
+  const [alias, setAlias] = useState('');
   const [errMsg, setErrMsg] = useState('');
   const [isTesting, setIsTesting] = useState(false);
   const [testResult, setTestResult] = useState<ConnectionTestResult | null>(null);
@@ -57,9 +58,15 @@ export function useBackendConfigForm({
 
   const handleInputOnChange = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => {
-      clearFeedback();
-      isFormDirty.current = true;
       const { name, value } = e.target;
+      isFormDirty.current = true;
+
+      if (name === 'alias') {
+        setAlias(value);
+        return;
+      }
+
+      clearFeedback();
 
       switch (name) {
         case 'host': {
@@ -92,19 +99,35 @@ export function useBackendConfigForm({
     setEditing(null);
     setFields(DEFAULT_BACKEND_FIELDS);
     setSecret('');
+    setAlias('');
   }, [clearFeedback]);
 
-  const startEdit = useCallback(
-    (config: ClashAPIConfig) => {
+  const fillFromConfig = useCallback(
+    (config: ClashAPIConfig, nextEditing: ClashAPIConfig | null) => {
       const parsed = splitAPIBaseURL(config.baseURL);
       if (!parsed) return;
       isFormDirty.current = true;
       clearFeedback();
-      setEditing(config);
+      setEditing(nextEditing);
       setFields(parsed);
       setSecret(config.secret ?? '');
+      setAlias(config.alias ?? '');
     },
     [clearFeedback],
+  );
+
+  const startEdit = useCallback(
+    (config: ClashAPIConfig) => {
+      fillFromConfig(config, config);
+    },
+    [fillFromConfig],
+  );
+
+  const startDuplicate = useCallback(
+    (config: ClashAPIConfig) => {
+      fillFromConfig(config, null);
+    },
+    [fillFromConfig],
   );
 
   const onTest = useCallback(() => {
@@ -132,14 +155,20 @@ export function useBackendConfigForm({
       return;
     }
 
-    const nextConfig = { baseURL: built.baseURL, secret };
+    const trimmedAlias = alias.trim();
+    const nextConfig: ClashAPIConfig = {
+      baseURL: built.baseURL,
+      secret,
+      ...(trimmedAlias ? { alias: trimmedAlias } : {}),
+    };
     if (editing) {
       onUpdateConfig(editing, nextConfig);
       resetForm();
     } else {
       onAddConfig(nextConfig);
+      setAlias('');
     }
-  }, [editing, fields, onAddConfig, onUpdateConfig, resetForm, secret]);
+  }, [alias, editing, fields, onAddConfig, onUpdateConfig, resetForm, secret]);
 
   const handleContentOnKeyDown = useCallback(
     (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -174,12 +203,14 @@ export function useBackendConfigForm({
   return {
     ...fields,
     secret,
+    alias,
     errMsg,
     baseURLPreview,
     isTesting,
     testResult,
     editing,
     startEdit,
+    startDuplicate,
     cancelEdit: resetForm,
     handleProtocolOnChange,
     handleInputOnChange,

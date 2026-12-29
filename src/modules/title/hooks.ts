@@ -115,12 +115,14 @@ export function useTabTitle(apiConfig: ClashAPIConfig, config: TabTitleConfig) {
   const version = useVersionNoSuspense(apiConfig);
 
   const backend = useMemo(() => {
+    const alias = apiConfig.alias?.trim();
+    if (alias) return alias;
     try {
       return new URL(apiConfig.baseURL).host;
     } catch {
       return apiConfig.baseURL;
     }
-  }, [apiConfig.baseURL]);
+  }, [apiConfig.alias, apiConfig.baseURL]);
 
   const title = formatTabTitle(config, live, { backend, version: version?.version, appTitle }, t);
 

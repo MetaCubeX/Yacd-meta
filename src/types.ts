@@ -1,6 +1,7 @@
 export type ClashAPIConfig = {
   baseURL: string;
   secret?: string;
+  alias?: string;
 };
 
 export type LogsAPIConfig = ClashAPIConfig & { logLevel: string };

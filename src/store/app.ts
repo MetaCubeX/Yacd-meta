@@ -279,12 +279,26 @@ function commitAppState(updater: (prev: StateApp) => StateApp, debounced = false
   return next;
 }
 
-export function addClashAPIConfig({ baseURL, secret }: ClashAPIConfig) {
+function normalizeAlias(alias?: string) {
+  const trimmed = alias?.trim();
+  return trimmed ? trimmed : undefined;
+}
+
+export function addClashAPIConfig({ baseURL, secret, alias }: ClashAPIConfig) {
+  const normalizedAlias = normalizeAlias(alias);
   commitAppState((prev) => {
     if (findClashAPIConfigIndex(prev, { baseURL, secret }) !== undefined) return prev;
     return {
       ...prev,
-      clashAPIConfigs: [...prev.clashAPIConfigs, { baseURL, secret, addedAt: Date.now() }],
+      clashAPIConfigs: [
+        ...prev.clashAPIConfigs,
+        {
+          baseURL,
+          secret,
+          ...(normalizedAlias ? { alias: normalizedAlias } : {}),
+          addedAt: Date.now(),
+        },
+      ],
     };
   });
 }
@@ -338,15 +352,23 @@ export function updateClashAPIConfig(prevConfig: ClashAPIConfig, nextConfig: Cla
   const idx = findClashAPIConfigIndex(prev, prevConfig);
   if (idx === undefined) return;
 
+  const prevItem = prev.clashAPIConfigs[idx];
+  const nextAlias = normalizeAlias(nextConfig.alias);
+  const prevAlias = normalizeAlias(prevItem.alias);
   const wasSelected = prev.selectedClashAPIConfigIndex === idx;
   const duplicateIdx = findClashAPIConfigIndex(prev, nextConfig);
+  const connectionChanged = duplicateIdx !== idx;
 
-  if (duplicateIdx === idx) return;
+  if (!connectionChanged && nextAlias === prevAlias) return;
 
   commitAppState((s) => {
-    if (duplicateIdx !== undefined) {
+    if (connectionChanged && duplicateIdx !== undefined) {
       // 改成了另一条已存在的配置，去重：删掉正在编辑的这条，选中留下的那条
-      const clashAPIConfigs = s.clashAPIConfigs.filter((_, i) => i !== idx);
+      const clashAPIConfigs = s.clashAPIConfigs
+        .map((item, i) =>
+          i === duplicateIdx && nextAlias !== undefined ? { ...item, alias: nextAlias } : item,
+        )
+        .filter((_, i) => i !== idx);
       const survivor = duplicateIdx > idx ? duplicateIdx - 1 : duplicateIdx;
       const selectedClashAPIConfigIndex = wasSelected
         ? survivor
@@ -358,13 +380,19 @@ export function updateClashAPIConfig(prevConfig: ClashAPIConfig, nextConfig: Cla
 
     const clashAPIConfigs = s.clashAPIConfigs.map((item, i) =>
       i === idx
-        ? { baseURL: nextConfig.baseURL, secret: nextConfig.secret, addedAt: item.addedAt }
+        ? {
+            baseURL: nextConfig.baseURL,
+            secret: nextConfig.secret,
+            ...(nextAlias ? { alias: nextAlias } : {}),
+            addedAt: item.addedAt,
+          }
         : item,
     );
     return { ...s, clashAPIConfigs };
   });
 
-  if (!wasSelected) return;
+  // 仅修改别名时不中断在途请求与 WebSocket，地址或密钥变化时才整页 reload
+  if (!wasSelected || !connectionChanged) return;
   try {
     window.location.reload();
   } catch {

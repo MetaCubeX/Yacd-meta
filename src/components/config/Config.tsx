@@ -19,6 +19,7 @@ import { Skeleton, SkeletonText } from '~/components/shared/Skeleton';
 import SvgGithub from '~/components/shared/SvgGithub';
 import Switch from '~/components/shared/SwitchThemed';
 import TrafficChartSample from '~/components/shared/TrafficChartSample';
+import { formatBackendTooltip } from '~/modules/backend/utils';
 import { useConfigPage } from '~/modules/config/hooks';
 import {
   CONFIG_CHART_STYLE_PROPS,
@@ -389,7 +390,7 @@ function ConfigContent({ configs, selectedChartStyleIndex, apiConfig, tabTitle }
             <div>
               <div className={labelClass}>
                 {t('current_backend')}
-                <p>{`${coreMeta.name} ${apiConfig?.baseURL}`}</p>
+                <p>{`${coreMeta.name} ${apiConfig ? formatBackendTooltip(apiConfig) : ''}`}</p>
               </div>
               {!isMihomo && version.version ? (
                 <VersionLine version={version.version} link={coreMeta.link} />

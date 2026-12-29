@@ -4,6 +4,24 @@ import type { ClashAPIConfig } from '~/types';
 
 export type Protocol = 'http' | 'https';
 
+/** Strip http(s):// for compact UI display while full URL stays in tooltips. */
+export function displayHost(baseURL: string) {
+  return baseURL.replace(/^https?:\/\//, '');
+}
+
+/** Return the trimmed alias when present, otherwise a formatted fallback from baseURL. */
+export function formatBackendName(config: ClashAPIConfig, stripProtocol = false) {
+  const alias = config.alias?.trim();
+  if (alias) return alias;
+  return stripProtocol ? displayHost(config.baseURL) : config.baseURL;
+}
+
+/** Format a tooltip that always exposes the full baseURL alongside any alias. */
+export function formatBackendTooltip(config: ClashAPIConfig) {
+  const alias = config.alias?.trim();
+  return alias ? `${alias} (${config.baseURL})` : config.baseURL;
+}
+
 /** 后端地址在表单里被拆成三段独立编辑 */
 export type BackendFields = {
   protocol: Protocol;

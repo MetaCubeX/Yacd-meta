@@ -180,4 +180,7 @@ export const data = {
   switcher_switch_group_tip: 'Chuyển nút trong {{group}}',
   pwa_update_available: 'Đã có phiên bản mới',
   pwa_reload: 'Tải lại',
+  backend_alias: 'Bí danh',
+  backend_alias_placeholder: 'VD: Router, VPS',
+  duplicate_backend: 'Nhân bản backend này',
 };

@@ -56,17 +56,20 @@ export default function APIConfig({
 }: Props) {
   const { t } = useTranslation();
   const [showSecret, toggleSecret] = useToggle();
+  const hostInputRef = React.useRef<HTMLInputElement>(null);
   const {
     protocol,
     host,
     port,
     secret,
+    alias,
     errMsg,
     baseURLPreview,
     isTesting,
     testResult,
     editing,
     startEdit,
+    startDuplicate,
     cancelEdit,
     handleProtocolOnChange,
     handleInputOnChange,
@@ -74,6 +77,14 @@ export default function APIConfig({
     onTest,
     onConfirm,
   } = useBackendConfigForm({ onAddConfig, onUpdateConfig });
+
+  const handleDuplicate = React.useCallback(
+    (config: ClashAPIConfig) => {
+      startDuplicate(config);
+      hostInputRef.current?.focus();
+    },
+    [startDuplicate],
+  );
 
   const SecretIcon = showSecret ? EyeOff : Eye;
 
@@ -90,7 +101,11 @@ export default function APIConfig({
           {editing ? t('backend_form_title_edit') : t('backend_form_title')}
         </h1>
         <p className="m-0 text-[0.85rem] leading-[1.5] text-muted-foreground">
-          {editing ? editing.baseURL : t('backend_form_desc')}
+          {editing
+            ? editing.alias?.trim()
+              ? `${editing.alias.trim()} · ${editing.baseURL}`
+              : editing.baseURL
+            : t('backend_form_desc')}
         </p>
       </header>
 
@@ -114,6 +129,7 @@ export default function APIConfig({
               {t('host')}
             </label>
             <input
+              ref={hostInputRef}
               className={inputClass}
               id="backend-host"
               name="host"
@@ -171,6 +187,25 @@ export default function APIConfig({
                 <SecretIcon size={16} />
               </button>
             </div>
+          </div>
+
+          <div className={cn(fieldClass, 'col-span-full')}>
+            <label className={labelClass} htmlFor="backend-alias">
+              {t('backend_alias')}
+              <span className="px-1.5 py-[1px] rounded-full bg-badge text-badge-foreground text-[0.65rem] font-normal lowercase">
+                {t('optional')}
+              </span>
+            </label>
+            <input
+              className={inputClass}
+              id="backend-alias"
+              name="alias"
+              type="text"
+              autoComplete="off"
+              placeholder={t('backend_alias_placeholder')}
+              value={alias}
+              onChange={handleInputOnChange}
+            />
           </div>
         </div>
 
@@ -233,6 +268,7 @@ export default function APIConfig({
             onRemove={onRemoveConfig}
             onSelect={onSelectConfig}
             onEdit={startEdit}
+            onDuplicate={handleDuplicate}
           />
         ) : (
           <p className="m-0 p-5 text-center text-[0.8rem] text-muted-foreground border border-dashed border-border rounded-card">
