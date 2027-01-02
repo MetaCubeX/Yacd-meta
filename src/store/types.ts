@@ -28,6 +28,19 @@ export type TabTitleConfig = {
   separator: string;
   refreshSeconds: number;
 };
+export type LogsOrder = 'newest-bottom' | 'newest-top';
+export type LogsViewMode = 'stream' | 'grouped';
+
+export type LogsSettings = {
+  order: LogsOrder;
+  viewMode: LogsViewMode;
+  maxBufferSize: number;
+  wrapLines: boolean;
+  animateNewLogs: boolean;
+  showGapDivider: boolean;
+  keepInBackground: boolean;
+};
+
 export type StateApp = {
   selectedClashAPIConfigIndex: number;
   clashAPIConfigs: ClashAPIConfigWithAddedAt[];
@@ -49,6 +62,7 @@ export type StateApp = {
   hideUnavailableProxies: boolean;
   autoCloseOldConns: boolean;
   logStreamingPaused: boolean;
+  logsSettings: LogsSettings;
   proxiesLayout: string;
   proxyGroupByProvider: boolean;
   tabTitle: TabTitleConfig;

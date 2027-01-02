@@ -382,6 +382,37 @@
   }
 }
 
+@keyframes yacd-log-enter-down {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes yacd-log-enter-up {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes yacd-log-highlight {
+  0% {
+    background-color: color-mix(in srgb, var(--accent-primary) 12%, transparent);
+  }
+  100% {
+    background-color: transparent;
+  }
+}
+
 @layer components {
   .yacd-loading-dot {
     --loading-dot-1-1: rgba(0, 0, 0, 0.1);
@@ -457,6 +488,7 @@
 
   /* Custom select chevron and Chromium 135+ base-select enhanced dropdown */
   .yacd-select {
+    appearance: none;
     background-image: url(data:image/svg+xml,%0A%20%20%20%20%3Csvg%20width%3D%228%22%20height%3D%2224%22%20viewBox%3D%220%200%208%2024%22%20fill%3D%22none%22%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M4%207L7%2011H1L4%207Z%22%20fill%3D%22%23999999%22%20%2F%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M4%2017L1%2013L7%2013L4%2017Z%22%20fill%3D%22%23999999%22%20%2F%3E%0A%20%20%20%20%3C%2Fsvg%3E%0A%20%20);
     background-position: right 12px center;
     background-repeat: no-repeat;
@@ -513,6 +545,25 @@
     .yacd-select option:checked {
       background-color: var(--bg-accent-soft);
       color: var(--fg-strong);
+    }
+  }
+
+  .yacd-log-enter-top {
+    animation:
+      yacd-log-enter-down 340ms cubic-bezier(0.22, 1, 0.36, 1),
+      yacd-log-highlight 650ms ease-out;
+  }
+
+  .yacd-log-enter-bottom {
+    animation:
+      yacd-log-enter-up 340ms cubic-bezier(0.22, 1, 0.36, 1),
+      yacd-log-highlight 650ms ease-out;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .yacd-log-enter-top,
+    .yacd-log-enter-bottom {
+      animation: none !important;
     }
   }
 }

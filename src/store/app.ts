@@ -6,7 +6,12 @@ import { loadState, saveState } from '~/lib/storage';
 import { trimTrailingSlash } from '~/lib/utils';
 import type { ClashAPIConfig } from '~/types';
 
-import { type StateApp, type TabTitleConfig, TITLE_SEGMENT_KINDS } from './types';
+import {
+  type LogsSettings,
+  type StateApp,
+  type TabTitleConfig,
+  TITLE_SEGMENT_KINDS,
+} from './types';
 
 const store = getDefaultStore();
 
@@ -66,6 +71,15 @@ const defaultState: StateApp = {
   hideUnavailableProxies: false,
   autoCloseOldConns: true,
   logStreamingPaused: false,
+  logsSettings: {
+    order: 'newest-top',
+    viewMode: 'stream',
+    maxBufferSize: 1000,
+    wrapLines: true,
+    animateNewLogs: true,
+    showGapDivider: true,
+    keepInBackground: true,
+  },
   proxiesLayout: 'double',
   proxyGroupByProvider: false,
   tabTitle: {
@@ -96,6 +110,32 @@ function isTabTitleConfig(x: unknown): x is TabTitleConfig {
     ids.add(seg.id);
   }
   return true;
+}
+
+const VALID_LOG_BUFFER_SIZES = new Set([300, 1000, 2000, 5000]);
+
+function normalizeLogsSettings(raw: unknown): LogsSettings {
+  const def = defaultState.logsSettings;
+  if (typeof raw !== 'object' || raw === null) return { ...def };
+  const r = raw as Partial<LogsSettings>;
+  const order = r.order === 'newest-bottom' || r.order === 'newest-top' ? r.order : def.order;
+  const viewMode = r.viewMode === 'stream' || r.viewMode === 'grouped' ? r.viewMode : def.viewMode;
+  const maxBufferSize =
+    typeof r.maxBufferSize === 'number' &&
+    Number.isInteger(r.maxBufferSize) &&
+    VALID_LOG_BUFFER_SIZES.has(r.maxBufferSize)
+      ? r.maxBufferSize
+      : def.maxBufferSize;
+  return {
+    order,
+    viewMode,
+    maxBufferSize,
+    wrapLines: typeof r.wrapLines === 'boolean' ? r.wrapLines : def.wrapLines,
+    animateNewLogs: typeof r.animateNewLogs === 'boolean' ? r.animateNewLogs : def.animateNewLogs,
+    showGapDivider: typeof r.showGapDivider === 'boolean' ? r.showGapDivider : def.showGapDivider,
+    keepInBackground:
+      typeof r.keepInBackground === 'boolean' ? r.keepInBackground : def.keepInBackground,
+  };
 }
 
 function parseConfigQueryString() {
@@ -184,6 +224,7 @@ function createInitialAppState(): StateApp {
     clashAPIConfigs: [...(persisted?.clashAPIConfigs ?? defaultState.clashAPIConfigs)],
   };
   if (!isTabTitleConfig(s.tabTitle)) s.tabTitle = defaultState.tabTitle;
+  s.logsSettings = normalizeLogsSettings(s.logsSettings);
   const query = parseConfigQueryString();
 
   if (backendQueryKeys.some((key) => query[key])) {
@@ -215,6 +256,7 @@ export const themeAtom = atom((get) => get(appStateAtom).theme);
 export const selectedChartStyleIndexAtom = atom((get) => get(appStateAtom).selectedChartStyleIndex);
 export const collapsibleIsOpenAtom = atom((get) => get(appStateAtom).collapsibleIsOpen);
 export const logStreamingPausedAtom = atom((get) => get(appStateAtom).logStreamingPaused);
+export const logsSettingsAtom = atom((get) => get(appStateAtom).logsSettings);
 export const tabTitleAtom = atom((get) => get(appStateAtom).tabTitle);
 
 function pickProxiesAppConfig(s: StateApp) {
@@ -417,6 +459,14 @@ export function selectChartStyleIndex(selectedChartStyleIndex: number | string) 
 
 export function updateAppConfig<K extends keyof StateApp>(name: K, value: StateApp[K]) {
   commitAppState((prev) => ({ ...prev, [name]: value }));
+}
+
+export function updateLogsSettings(patch: Partial<LogsSettings>) {
+  commitAppState((prev) => {
+    const next = normalizeLogsSettings({ ...prev.logsSettings, ...patch });
+    if (shallowEqualRecord(prev.logsSettings, next)) return prev;
+    return { ...prev, logsSettings: next };
+  });
 }
 
 export function updateCollapsibleIsOpen(prefix: string, name: string, v: boolean) {

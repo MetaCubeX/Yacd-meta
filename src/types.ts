@@ -6,11 +6,25 @@ export type ClashAPIConfig = {
 
 export type LogsAPIConfig = ClashAPIConfig & { logLevel: string };
 
-/** 一条日志。`/logs` 是 WebSocket 流，不进自研 store，见 store/logs.ts */
+export type LogLevel = 'debug' | 'info' | 'warning' | 'error';
+
+export type LogsStreamStatus =
+  | 'idle'
+  | 'connecting'
+  | 'live'
+  | 'fallback'
+  | 'paused'
+  | 'disconnected';
+
 export type Log = {
+  id: string;
+  timestamp: number;
   time: string;
-  even: boolean;
+  shortTime: string;
   payload: string;
   type: string;
-  id: string;
+  /** Leading `[Tag]` extracted from payload (e.g. "DNS", "TCP", "Rule"); empty string when unprefixed. */
+  tag: string;
+  /** Payload with leading `[Tag]` stripped; equals payload when tag is empty. */
+  message: string;
 };

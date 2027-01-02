@@ -553,7 +553,7 @@ export default function ProxySwitcherOverlay({
 
               <div className="flex items-center gap-1.5">
                 <select
-                  className="yacd-select flex-1 min-w-0 h-8 pl-2.5 pr-7 appearance-none rounded-lg border border-border bg-secondary [background-position:right_10px_center] text-foreground-strong font-[inherit] text-[0.8rem] font-medium outline-none cursor-pointer hover:border-primary focus:border-primary [&_optgroup]:text-[0.72rem] [&_optgroup]:text-muted-foreground"
+                  className="yacd-select flex-1 min-w-0 h-8 pl-2.5 pr-7 rounded-lg border border-border bg-secondary [background-position:right_10px_center] text-foreground-strong font-[inherit] text-[0.8rem] font-medium outline-none cursor-pointer hover:border-primary focus:border-primary [&_optgroup]:text-[0.72rem] [&_optgroup]:text-muted-foreground"
                   value={selectedGroup}
                   onChange={handleGroupSelectChange}
                   aria-label={t('proxy_groups')}
