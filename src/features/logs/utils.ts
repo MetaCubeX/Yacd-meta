@@ -58,91 +58,16 @@ const HEALTH_RE =
 const ENDPOINT_PORT_RE = /:\d+$/;
 const CONNECTION_TAGS = new Set(['TCP', 'UDP', 'TUN', 'INBOUND']);
 
-const DYNAMIC_TAG_PALETTE = [
-  {
-    badge: 'bg-cyan-500/12 text-cyan-700 dark:text-cyan-300',
-    dot: 'bg-cyan-500',
-  },
-  {
-    badge: 'bg-indigo-500/12 text-indigo-700 dark:text-indigo-300',
-    dot: 'bg-indigo-500',
-  },
-  {
-    badge: 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300',
-    dot: 'bg-emerald-500',
-  },
-  {
-    badge: 'bg-amber-500/12 text-amber-700 dark:text-amber-300',
-    dot: 'bg-amber-500',
-  },
-  {
-    badge: 'bg-rose-500/12 text-rose-700 dark:text-rose-300',
-    dot: 'bg-rose-500',
-  },
-] as const;
-
-const KNOWN_TAG_STYLES: Record<string, { badge: string; dot: string }> = {
-  TCP: {
-    badge: 'bg-accent-soft text-accent-soft-foreground',
-    dot: 'bg-primary',
-  },
-  UDP: {
-    badge: 'bg-udp-soft text-udp',
-    dot: 'bg-udp',
-  },
-  DNS: {
-    badge: 'bg-success-soft text-success',
-    dot: 'bg-success',
-  },
-  RULE: {
-    badge: 'bg-warn-soft text-warn',
-    dot: 'bg-warn',
-  },
-  RULES: {
-    badge: 'bg-warn-soft text-warn',
-    dot: 'bg-warn',
-  },
-  ERROR: {
-    badge: 'bg-destructive-soft text-destructive',
-    dot: 'bg-destructive',
-  },
-  FATAL: {
-    badge: 'bg-destructive-soft text-destructive',
-    dot: 'bg-destructive',
-  },
-  HEALTHCHECK: {
-    badge: 'bg-teal-500/12 text-teal-700 dark:text-teal-300',
-    dot: 'bg-teal-500',
-  },
-  'HEALTH CHECK': {
-    badge: 'bg-teal-500/12 text-teal-700 dark:text-teal-300',
-    dot: 'bg-teal-500',
-  },
-};
-
-const OTHER_TAG_STYLE = {
-  badge: 'bg-badge text-muted-foreground',
-  dot: 'bg-muted-foreground',
-};
-
-function resolveTagStyle(tag: string): { badge: string; dot: string } {
-  if (!tag || tag === OTHER_TAG_KEY) return OTHER_TAG_STYLE;
-  const upper = tag.toUpperCase();
-  const known = KNOWN_TAG_STYLES[upper];
-  if (known) return known;
-  let hash = 0;
-  for (let i = 0; i < upper.length; i++) {
-    hash = (hash * 31 + upper.charCodeAt(i)) >>> 0;
-  }
-  return DYNAMIC_TAG_PALETTE[hash % DYNAMIC_TAG_PALETTE.length];
-}
+const ERROR_TAGS = new Set(['ERROR', 'FATAL']);
 
 export function getTagBadgeClass(tag: string): string {
-  return resolveTagStyle(tag).badge;
-}
-
-export function getTagDotClass(tag: string): string {
-  return resolveTagStyle(tag).dot;
+  if (!tag || tag === OTHER_TAG_KEY) {
+    return 'bg-badge text-muted-foreground';
+  }
+  if (ERROR_TAGS.has(tag.toUpperCase())) {
+    return 'bg-destructive-soft text-destructive';
+  }
+  return 'bg-badge text-foreground/80';
 }
 
 export function parseLogPayload(log: Log): ParsedLogPayload {

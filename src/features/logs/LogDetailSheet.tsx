@@ -167,7 +167,7 @@ export function LogDetailSheet({ log, onClose, onFilterByTag }: LogDetailSheetPr
             <dt className="text-[0.76rem] text-muted-foreground">{t('logs_detail_level')}</dt>
             <dd className="m-0 min-w-0">
               <span
-                className="inline-flex items-center rounded px-2 py-[2px] text-[0.66rem] font-bold uppercase data-[type=debug]:bg-success-soft data-[type=debug]:text-success data-[type=error]:bg-destructive-soft data-[type=error]:text-destructive data-[type=info]:bg-accent-soft data-[type=info]:text-accent-soft-foreground data-[type=warning]:bg-warn-soft data-[type=warning]:text-warn"
+                className="inline-flex items-center rounded px-2 py-[2px] text-[0.66rem] font-bold uppercase data-[type=debug]:bg-badge data-[type=debug]:text-muted-foreground data-[type=error]:bg-destructive-soft data-[type=error]:text-destructive data-[type=info]:bg-accent-soft data-[type=info]:text-accent-soft-foreground data-[type=warning]:bg-warn-soft data-[type=warning]:text-warn"
                 data-type={log.type}
               >
                 {levelLabel}

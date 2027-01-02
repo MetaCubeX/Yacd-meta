@@ -9,7 +9,6 @@ import type { Log, LogLevel } from '~/types';
 import {
   compareLogTagKeys,
   computeLogHistogram,
-  getTagDotClass,
   LOG_LEVELS,
   LOG_TYPES,
   type LogHistogramBucket,
@@ -28,28 +27,25 @@ export type LogsStatsBarProps = {
   onSelectTimeBucket: (range: [number, number] | null) => void;
 };
 
-const LEVEL_STYLES: Record<LogLevel, { dot: string; active: string }> = {
+const LEVEL_STYLES: Record<LogLevel, { dot: string; countAccent?: string }> = {
   debug: {
-    dot: 'bg-success',
-    active: 'border-success/25 bg-success-soft text-success hover:bg-success-soft/80',
+    dot: 'bg-muted-foreground/65',
   },
   info: {
     dot: 'bg-primary',
-    active: 'border-primary/25 bg-accent-soft text-accent-soft-foreground hover:bg-accent-soft/80',
   },
   warning: {
     dot: 'bg-warn',
-    active: 'border-warn/25 bg-warn-soft text-warn hover:bg-warn-soft/80',
+    countAccent: 'text-warn font-medium',
   },
   error: {
     dot: 'bg-destructive',
-    active:
-      'border-destructive/25 bg-destructive-soft text-destructive hover:bg-destructive-soft/80',
+    countAccent: 'text-destructive font-medium',
   },
 };
 
-const STACK_LEVELS: ReadonlyArray<{ level: LogLevel; fill: string }> = [
-  { level: 'debug', fill: 'var(--fg-success)' },
+const STACK_LEVELS: ReadonlyArray<{ level: LogLevel; fill: string; opacity?: number }> = [
+  { level: 'debug', fill: 'var(--fg-muted)', opacity: 0.45 },
   { level: 'info', fill: 'var(--accent-primary)' },
   { level: 'warning', fill: 'var(--fg-warn)' },
   { level: 'error', fill: 'var(--fg-danger)' },
@@ -132,6 +128,7 @@ type StackSegment = {
   y: number;
   height: number;
   fill: string;
+  opacity?: number;
 };
 
 function buildStackSegments(bucket: LogHistogramBucket, maxTotal: number): StackSegment[] {
@@ -156,6 +153,7 @@ function buildStackSegments(bucket: LogHistogramBucket, maxTotal: number): Stack
       y: cursorY,
       height: h,
       fill: nonZero[i].fill,
+      opacity: nonZero[i].opacity,
     });
   }
 
@@ -268,7 +266,9 @@ export function LogsStatsBar({
           <div className="flex flex-wrap items-center gap-1.5">
             {LOG_LEVELS.map((level) => {
               const active = visibleLevels[level];
+              const count = levelCounts[level];
               const style = LEVEL_STYLES[level];
+              const hasCount = count > 0;
               return (
                 <button
                   key={level}
@@ -278,16 +278,32 @@ export function LogsStatsBar({
                   className={cn(
                     'inline-flex cursor-pointer items-center gap-1.5 rounded-md border px-2 py-0.5 text-[0.72rem] leading-tight transition-all duration-150 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring',
                     active
-                      ? style.active
-                      : 'border-transparent bg-badge/60 text-muted-foreground line-through opacity-45 hover:opacity-75',
+                      ? 'border-border/80 bg-badge/80 text-foreground hover:bg-accent'
+                      : 'border-transparent bg-transparent text-muted-foreground line-through opacity-45 hover:bg-accent/60 hover:opacity-75',
                   )}
                 >
-                  <span className={cn('size-1.5 shrink-0 rounded-full', style.dot)} aria-hidden />
+                  <span
+                    className={cn(
+                      'size-1.5 shrink-0 rounded-full',
+                      active ? style.dot : 'bg-muted-foreground/45',
+                      active && !hasCount && 'opacity-40',
+                    )}
+                    aria-hidden
+                  />
                   <span className="font-semibold tracking-[0.02em] uppercase">
                     {LOG_TYPES[level]}
                   </span>
-                  <span className="inline-block min-w-[3.5ch] text-right font-mono text-[0.7rem] tabular-nums opacity-90">
-                    {levelCounts[level]}
+                  <span
+                    className={cn(
+                      'inline-block min-w-[3.5ch] text-right font-mono text-[0.7rem] tabular-nums',
+                      active && hasCount && style.countAccent
+                        ? style.countAccent
+                        : hasCount
+                          ? 'text-muted-foreground'
+                          : 'text-muted-foreground/60',
+                    )}
+                  >
+                    {count}
                   </span>
                 </button>
               );
@@ -399,6 +415,7 @@ export function LogsStatsBar({
                                 height={seg.height}
                                 rx={0.75}
                                 fill={seg.fill}
+                                opacity={seg.opacity}
                               />
                             ))
                           )}
@@ -452,21 +469,19 @@ export function LogsStatsBar({
                   className={cn(
                     'inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-md border px-2 py-0.5 text-[0.72rem] leading-tight whitespace-nowrap transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring',
                     isSelected
-                      ? 'border-primary/40 bg-accent-soft font-medium text-accent-soft-foreground ring-1 ring-primary/25'
+                      ? 'border-primary/35 bg-accent-soft font-medium text-accent-soft-foreground'
                       : isEmptyUnselected
                         ? 'border-transparent bg-badge/50 text-muted-foreground opacity-55 hover:bg-accent hover:text-foreground hover:opacity-85'
                         : 'border-transparent bg-badge/70 text-foreground/85 hover:bg-accent hover:text-foreground-strong',
                   )}
                 >
+                  <span className="font-mono text-[0.7rem]">{label}</span>
                   <span
                     className={cn(
-                      'size-1.5 shrink-0 rounded-full',
-                      getTagDotClass(group.isOther ? '' : group.key),
+                      'inline-block min-w-[3ch] text-right font-mono text-[0.68rem] tabular-nums',
+                      isSelected ? 'opacity-80' : 'text-muted-foreground',
                     )}
-                    aria-hidden
-                  />
-                  <span className="font-mono text-[0.7rem]">{label}</span>
-                  <span className="inline-block min-w-[3ch] text-right font-mono text-[0.68rem] tabular-nums opacity-75">
+                  >
                     {group.count}
                   </span>
                   {group.errorCount > 0 ? (

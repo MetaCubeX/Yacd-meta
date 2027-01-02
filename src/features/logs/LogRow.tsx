@@ -69,7 +69,7 @@ function PayloadContent({ parsed, matcher }: { parsed: ParsedLogPayload; matcher
         {parsed.rule ? (
           <>
             <span className="mx-1.5 font-mono text-[0.68rem] text-muted-foreground">match</span>
-            <span className="rounded bg-warn-soft/75 px-1 py-[0.5px] font-mono text-[0.7rem] text-warn">
+            <span className="rounded bg-badge px-1 py-[0.5px] font-mono text-[0.7rem] text-foreground/85">
               <HighlightedText text={parsed.rule} matcher={matcher} />
             </span>
           </>
@@ -77,7 +77,7 @@ function PayloadContent({ parsed, matcher }: { parsed: ParsedLogPayload; matcher
         {parsed.proxy ? (
           <>
             <span className="mx-1.5 font-mono text-[0.68rem] text-muted-foreground">using</span>
-            <span className="font-mono font-semibold text-success">
+            <span className="font-mono font-semibold text-accent-soft-foreground">
               <HighlightedText text={parsed.proxy} matcher={matcher} />
             </span>
           </>
@@ -117,7 +117,7 @@ function PayloadContent({ parsed, matcher }: { parsed: ParsedLogPayload; matcher
     return (
       <>
         {parsed.healthStatus ? (
-          <span className="mr-1.5 font-mono font-medium text-success">
+          <span className="mr-1.5 font-mono font-medium text-foreground-strong">
             <HighlightedText text={parsed.healthStatus} matcher={matcher} />
           </span>
         ) : null}
@@ -224,7 +224,7 @@ export const LogRow: React.NamedExoticComponent<LogRowProps> = React.memo(functi
       </span>
 
       <span
-        className="w-[42px] shrink-0 rounded py-[1px] text-center text-[0.6rem] font-bold uppercase data-[type=debug]:bg-success-soft data-[type=debug]:text-success data-[type=error]:bg-destructive-soft data-[type=error]:text-destructive data-[type=info]:bg-accent-soft data-[type=info]:text-accent-soft-foreground data-[type=warning]:bg-warn-soft data-[type=warning]:text-warn"
+        className="w-[42px] shrink-0 rounded py-[1px] text-center text-[0.6rem] font-bold uppercase data-[type=debug]:bg-badge data-[type=debug]:text-muted-foreground data-[type=error]:bg-destructive-soft data-[type=error]:text-destructive data-[type=info]:bg-accent-soft data-[type=info]:text-accent-soft-foreground data-[type=warning]:bg-warn-soft data-[type=warning]:text-warn"
         data-type={log.type}
       >
         {levelLabel}
