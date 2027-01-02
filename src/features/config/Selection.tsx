@@ -17,10 +17,10 @@ export function Selection2({
     onChange(e.target.value);
   };
   return (
-    <fieldset className="m-0 p-0 border-0 flex flex-wrap flex-row">
+    <fieldset className="m-0 flex flex-row flex-wrap gap-2 border-0 p-0">
       {optionPropsList.map((props, idx) => {
         return (
-          <label key={idx}>
+          <label key={idx} className="cursor-pointer">
             <input
               type="radio"
               checked={selectedIndex === idx}
@@ -30,7 +30,7 @@ export function Selection2({
               onChange={onInputChange}
               className="peer sr-only"
             />
-            <div className="border border-transparent rounded cursor-pointer mb-[5px] peer-focus:border-ring peer-checked:border-ring">
+            <div className="rounded-lg border border-border bg-secondary/60 transition-[border-color,background-color,box-shadow] duration-150 hover:border-ring/60 peer-focus-visible:border-ring peer-focus-visible:ring-3 peer-focus-visible:ring-accent-soft peer-checked:border-ring peer-checked:bg-accent-soft/40 peer-checked:shadow-segment">
               <OptionComponent {...props} />
             </div>
           </label>

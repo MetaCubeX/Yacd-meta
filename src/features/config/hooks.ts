@@ -127,7 +127,7 @@ export function useUpdateConfigsMutation(apiConfig: ClashAPIConfig) {
 const UI_RELOAD_DELAY_MS = 1500;
 
 // 值同时是 i18n key 的前缀：`${action}_success` / `${action}_failed`
-type ConfigAction =
+export type ConfigAction =
   | 'reload_config'
   | 'restart_core'
   | 'upgrade_core'
@@ -268,6 +268,7 @@ export function useConfigPage({
         case 'mixed-port':
         case 'port':
           if (value !== '') {
+            if (!/^\d+$/.test(value)) return;
             const num = parseInt(value, 10);
             if (num < 0 || num > 65535) return;
           }
@@ -300,7 +301,8 @@ export function useConfigPage({
         case 'redir-port':
         case 'mitm-port': {
           const num = parseInt(value, 10);
-          if (num < 0 || num > 65535) return;
+          if (Number.isNaN(num) || num < 0 || num > 65535) return;
+          if (configs[name] === num) return;
           updateConfigs({ [name]: num });
           break;
         }
@@ -314,7 +316,7 @@ export function useConfigPage({
           throw new Error(`unknown input name ${name}`);
       }
     },
-    [updateConfigs],
+    [configs, updateConfigs],
   );
 
   // 所有动作共用一个 mutation，同一时刻只跑一个：重载、重启、升级会互相打断。

@@ -6,6 +6,7 @@ import { DualListEditor, type DualListItemContext } from '~/ui/DualListEditor';
 import Select from '~/ui/Select';
 import Switch from '~/ui/Switch';
 
+import { ConfigGroup, ConfigPaneHeader, ConfigRow } from './ConfigPrimitives';
 import { useCurrentTabTitle } from './title-hooks';
 import {
   NEW_TEXT_SEGMENT,
@@ -96,64 +97,75 @@ export function TabTitleSettings({ config, onChange }: Props) {
   const refreshOptions = REFRESH_SECONDS_OPTIONS.map((n) => [String(n), t('title_seconds', { n })]);
 
   return (
-    <div className="flex flex-col gap-3.5">
-      <div className="flex min-h-10 items-center justify-between gap-4">
-        <span className="text-[0.85rem] text-muted-foreground">{t('tab_title')}</span>
-        <Switch
-          checked={config.enabled}
-          onChange={(enabled: boolean) => onChange({ ...config, enabled })}
-        />
-      </div>
+    <>
+      <ConfigPaneHeader
+        title={t('config_nav_tab_title')}
+        description={t('config_nav_tab_title_desc')}
+      />
 
-      {config.enabled ? (
-        <>
-          <div className="flex min-w-0 items-center gap-3">
-            <span className="shrink-0 text-[0.78rem] text-muted-foreground">
-              {t('tab_title_preview')}
-            </span>
-            <span
-              className="min-w-0 truncate rounded-t-[10px] border border-border border-b-transparent bg-card px-3.5 py-[7px] text-[0.82rem] tabular-nums text-foreground-strong shadow-[0_1px_0_var(--color-card-border)]"
-              title={preview}
-            >
-              {preview}
-            </span>
-          </div>
-
-          <DualListEditor
-            layout="wrap"
-            enabledIds={enabledIds}
-            getAvailableIds={getAvailableIds}
-            onChange={setSegmentIds}
-            onAdd={(id) => setSegmentIds([...enabledIds, id])}
-            onRemove={(id) => setSegmentIds(enabledIds.filter((each) => each !== id))}
-            renderItem={renderItem}
-            enabledTitle={t('tab_title_shown')}
-            availableTitle={t('tab_title_available')}
-            enabledEmptyText={t('tab_title_drop_here')}
-            availableEmptyText=""
-            addLabel={t('tab_title_add')}
+      <ConfigGroup>
+        <ConfigRow label={t('tab_title')} stackOnNarrow={false}>
+          <Switch
+            checked={config.enabled}
+            onChange={(enabled: boolean) => onChange({ ...config, enabled })}
           />
+        </ConfigRow>
 
-          <div className="flex flex-wrap gap-x-6 gap-y-4">
-            <label className="flex items-center gap-2.5 text-[0.85rem] whitespace-nowrap text-muted-foreground">
-              <span>{t('tab_title_separator')}</span>
-              <Select
-                options={separatorOptions}
-                selected={config.separator}
-                onChange={(e) => onChange({ ...config, separator: e.target.value })}
-              />
-            </label>
-            <label className="flex items-center gap-2.5 text-[0.85rem] whitespace-nowrap text-muted-foreground">
-              <span>{t('tab_title_refresh')}</span>
-              <Select
-                options={refreshOptions}
-                selected={String(config.refreshSeconds)}
-                onChange={(e) => onChange({ ...config, refreshSeconds: Number(e.target.value) })}
-              />
-            </label>
+        {config.enabled ? (
+          <div className="flex flex-col gap-4 px-4 py-4 max-[768px]:px-3.5">
+            <div className="flex min-w-0 items-center gap-3">
+              <span className="shrink-0 text-[0.78rem] text-muted-foreground">
+                {t('tab_title_preview')}
+              </span>
+              <span
+                className="min-w-0 truncate rounded-t-[10px] border border-border border-b-transparent bg-secondary px-3.5 py-[7px] text-[0.82rem] text-foreground-strong tabular-nums shadow-[0_1px_0_var(--color-card-border)]"
+                title={preview}
+              >
+                {preview}
+              </span>
+            </div>
+
+            <DualListEditor
+              layout="wrap"
+              enabledIds={enabledIds}
+              getAvailableIds={getAvailableIds}
+              onChange={setSegmentIds}
+              onAdd={(id) => setSegmentIds([...enabledIds, id])}
+              onRemove={(id) => setSegmentIds(enabledIds.filter((each) => each !== id))}
+              renderItem={renderItem}
+              enabledTitle={t('tab_title_shown')}
+              availableTitle={t('tab_title_available')}
+              enabledEmptyText={t('tab_title_drop_here')}
+              availableEmptyText=""
+              addLabel={t('tab_title_add')}
+            />
           </div>
-        </>
-      ) : null}
-    </div>
+        ) : null}
+
+        {config.enabled ? (
+          <ConfigRow label={t('tab_title_separator')}>
+            <Select
+              className="w-[160px] max-[560px]:w-full"
+              aria-label={t('tab_title_separator')}
+              options={separatorOptions}
+              selected={config.separator}
+              onChange={(e) => onChange({ ...config, separator: e.target.value })}
+            />
+          </ConfigRow>
+        ) : null}
+
+        {config.enabled ? (
+          <ConfigRow label={t('tab_title_refresh')}>
+            <Select
+              className="w-[160px] max-[560px]:w-full"
+              aria-label={t('tab_title_refresh')}
+              options={refreshOptions}
+              selected={String(config.refreshSeconds)}
+              onChange={(e) => onChange({ ...config, refreshSeconds: Number(e.target.value) })}
+            />
+          </ConfigRow>
+        ) : null}
+      </ConfigGroup>
+    </>
   );
 }
