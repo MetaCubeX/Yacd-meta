@@ -166,10 +166,12 @@ export function HeaderActions({
   );
 }
 
-type ButtonVariant = 'ghost' | 'primary' | 'danger' | 'paused';
+type ButtonVariant = 'ghost' | 'ghost-danger' | 'primary' | 'danger' | 'paused';
 
 const variantClass: Record<ButtonVariant, string> = {
   ghost: 'bg-card border-border text-foreground hover:border-primary hover:text-primary',
+  'ghost-danger':
+    'bg-card border-border text-muted-foreground hover:border-destructive hover:text-destructive hover:bg-destructive-soft',
   primary: 'bg-primary text-white hover:not-disabled:brightness-108 disabled:cursor-default',
   danger: 'bg-destructive text-white hover:brightness-108',
   paused: 'bg-warn-soft text-warn border-transparent',

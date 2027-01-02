@@ -309,7 +309,7 @@ export function useConnectionFilters({
   };
 }
 
-/** 顶部四张统计卡的数据来源 */
+/** 顶部统计条的数据来源 */
 export function useConnectionStats(
   conns: FormattedConn[],
   total: { download: number; upload: number },
@@ -317,12 +317,20 @@ export function useConnectionStats(
   return useMemo(() => {
     let downloadSpeed = 0;
     let uploadSpeed = 0;
+    let tcpCount = 0;
+    let udpCount = 0;
     for (const conn of conns) {
       downloadSpeed += conn.downloadSpeedCurr ?? 0;
       uploadSpeed += conn.uploadSpeedCurr ?? 0;
+      if (conn.network.toLowerCase() === 'udp') {
+        udpCount += 1;
+      } else {
+        tcpCount += 1;
+      }
     }
     return {
-      activeCount: conns.length,
+      tcpCount,
+      udpCount,
       downloadSpeed,
       uploadSpeed,
       downloadTotal: total.download,

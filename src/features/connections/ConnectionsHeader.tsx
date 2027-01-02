@@ -1,4 +1,4 @@
-import { Layers, Pause, Play, SlidersVertical, X } from 'lucide-react';
+import { ArrowLeftRight, FilterX, Pause, Play, SlidersVertical, X } from 'lucide-react';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -91,14 +91,8 @@ export function ConnectionsHeader({
 
         {isFiltering ? (
           <HeaderButton
-            icon={
-              <span className="relative inline-flex items-center">
-                <X size={14} />
-                <span className="absolute -top-[5px] -right-1.5 min-w-3 h-3 px-0.5 rounded-md bg-destructive text-white text-[8px] font-bold leading-3 text-center">
-                  F
-                </span>
-              </span>
-            }
+            variant="ghost-danger"
+            icon={<FilterX size={15} />}
             label={t('close_filtered')}
             title={t('close_filter_connections')}
             onClick={onCloseFiltered}
@@ -106,15 +100,17 @@ export function ConnectionsHeader({
         ) : null}
 
         <HeaderButton
-          variant="danger"
-          icon={<X size={14} />}
+          variant="ghost-danger"
+          icon={<X size={15} />}
           label={t('close_all')}
           onClick={onCloseAll}
         />
 
+        <span className="hidden min-[769px]:block w-px h-5 mx-0.5 bg-border shrink-0" aria-hidden />
+
         <span className="contents" data-proxy-switcher-trigger>
           <HeaderIconButton
-            icon={<Layers size={16} />}
+            icon={<ArrowLeftRight size={16} />}
             label={t('switch_group_node')}
             active={isSwitcherOpen}
             expanded={isSwitcherOpen}
