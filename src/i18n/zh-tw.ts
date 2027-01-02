@@ -357,7 +357,7 @@ export const data = {
   config_nav_appearance_desc: '主題、語言、流量圖樣式與介面字型',
   config_nav_tab_title: '分頁標題',
   config_nav_tab_title_desc: '自訂瀏覽器分頁標題中顯示的即時狀態欄位',
-  config_nav_about: '後端與關於',
+  config_nav_about: '版本',
   config_nav_about_desc: '目前連線的後端實例與版本資訊',
   config_sub_runtime: '執行策略',
   config_sub_ports: '入站連接埠',

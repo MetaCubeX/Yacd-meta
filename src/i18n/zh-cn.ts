@@ -365,7 +365,7 @@ export const data = {
   config_nav_appearance_desc: '主题、语言、流量图样式与界面字体',
   config_nav_tab_title: '标签页标题',
   config_nav_tab_title_desc: '自定义浏览器标签页中展示的实时状态字段',
-  config_nav_about: '后端与关于',
+  config_nav_about: '版本',
   config_nav_about_desc: '当前连接的后端实例与版本信息',
   config_sub_runtime: '运行策略',
   config_sub_ports: '入站端口',

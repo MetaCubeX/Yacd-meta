@@ -2,7 +2,6 @@ import { LogOut } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 import type { VersionData } from '~/api/version';
-import { formatBackendTooltip } from '~/features/backend/utils';
 import type { ClashAPIConfig } from '~/types';
 import Button from '~/ui/Button';
 
@@ -26,7 +25,7 @@ type Props = {
 export function BackendSection({ apiConfig, version, matches, openAPIConfigModal }: Props) {
   const { t } = useTranslation();
   const coreMeta = CORE_META[version.core];
-  const endpoint = apiConfig ? formatBackendTooltip(apiConfig) : '';
+  const endpoint = apiConfig?.baseURL ?? '';
   const showBackendGroup = matches.backend || (Boolean(version.version) && matches.coreVersion);
 
   return (

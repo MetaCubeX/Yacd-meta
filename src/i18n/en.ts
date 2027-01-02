@@ -365,7 +365,7 @@ export const data = {
   config_nav_appearance_desc: 'Theme, language, chart style, and typography',
   config_nav_tab_title: 'Tab Title',
   config_nav_tab_title_desc: 'Customize live metrics shown in the browser tab title',
-  config_nav_about: 'Backend & About',
+  config_nav_about: 'Version',
   config_nav_about_desc: 'Active backend connection and version information',
   config_sub_runtime: 'Runtime',
   config_sub_ports: 'Inbound Ports',

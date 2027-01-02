@@ -275,7 +275,7 @@ export const data = {
   config_nav_appearance_desc: 'Тема, язык, стиль графика и шрифты',
   config_nav_tab_title: 'Заголовок вкладки',
   config_nav_tab_title_desc: 'Настройка живых показателей в заголовке вкладки браузера',
-  config_nav_about: 'Бэкенд и о программе',
+  config_nav_about: 'Версия',
   config_nav_about_desc: 'Текущее подключение к бэкенду и сведения о версиях',
   config_sub_runtime: 'Работа ядра',
   config_sub_ports: 'Входящие порты',

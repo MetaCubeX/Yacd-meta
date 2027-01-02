@@ -1,10 +1,10 @@
 import { useAtomValue } from 'jotai';
 import {
+  Info,
   Network,
   Palette,
   PanelTop,
   SearchX,
-  Server,
   SlidersHorizontal,
   Wrench,
   X,
@@ -267,7 +267,7 @@ function ConfigContent({ configs, selectedChartStyleIndex, apiConfig, tabTitle }
             {
               id: 'about' as const,
               label: t('config_nav_about'),
-              icon: <Server size={16} />,
+              icon: <Info size={16} />,
             },
           ]
         : []),

@@ -235,11 +235,11 @@ export function getConfigSearchMatches(query: string, ctx: SearchContext): Confi
     'tab title live browser preview separator refresh',
   ]);
 
-  // 6. Backend & About
+  // 6. Version & Backend
   const aboutAll = hit(tokens, [
     t('config_nav_about'),
     t('config_nav_about_desc'),
-    'about backend',
+    'version about backend',
   ]);
   const aboutBackend =
     aboutAll ||

@@ -268,7 +268,7 @@ export const data = {
   config_nav_appearance_desc: 'Chủ đề, ngôn ngữ, kiểu biểu đồ và phông chữ',
   config_nav_tab_title: 'Tiêu đề tab',
   config_nav_tab_title_desc: 'Tùy chỉnh dữ liệu trực tiếp hiển thị trên tiêu đề tab',
-  config_nav_about: 'Backend & Giới thiệu',
+  config_nav_about: 'Phiên bản',
   config_nav_about_desc: 'Kết nối backend hiện tại và thông tin phiên bản',
   config_sub_runtime: 'Vận hành',
   config_sub_ports: 'Cổng vào',
