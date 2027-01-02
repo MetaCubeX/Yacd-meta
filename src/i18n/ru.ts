@@ -22,6 +22,7 @@ export const data = {
   Down: 'Вниз',
   'Test Latency': 'Проверить задержку',
   settings: 'настройки',
+  proxy_settings: 'Настройки прокси',
   general: 'Основные',
   management: 'Управление',
   dashboard: 'Панель управления',

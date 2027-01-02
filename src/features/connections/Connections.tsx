@@ -220,6 +220,7 @@ export default function Connections() {
         onToggleSwitcher={handleToggleSwitcher}
         onCloseFiltered={() => setIsCloseFilteredModalOpen(true)}
         onCloseAll={() => setIsCloseAllModalOpen(true)}
+        isSettingsOpen={isSettingsOpen}
         onOpenSettings={() => setIsSettingsOpen(true)}
       />
 

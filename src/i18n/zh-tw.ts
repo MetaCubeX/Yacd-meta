@@ -30,6 +30,7 @@ export const data = {
   Down: '下載',
   'Test Latency': '測試延遲速度',
   settings: '設定',
+  proxy_settings: '代理設定',
   proxy_groups: '代理群組',
   group_kind_all: '全部',
   policy_groups: '策略群組',

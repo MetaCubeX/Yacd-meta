@@ -1,8 +1,10 @@
+import { X } from 'lucide-react';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { updateAppConfig } from '~/store/app';
 import { SegmentedControl } from '~/ui/SegmentedControl';
+import { SideSheet } from '~/ui/SideSheet';
 import Switch from '~/ui/Switch';
 
 import {
@@ -19,27 +21,30 @@ import {
 const { useCallback, useMemo } = React;
 
 type Props = {
+  isOpen: boolean;
+  onRequestClose: () => void;
   appConfig: ProxiesAppConfig;
 };
 
+const sectionClass =
+  'flex flex-col gap-2.5 pt-3.5 border-t border-separator first:pt-0 first:border-t-0';
 const sectionTitleClass =
-  'm-0 text-[0.7rem] font-semibold tracking-[0.06em] uppercase text-muted-foreground';
-const rowLabelClass = 'text-[0.8rem] text-foreground leading-[1.35]';
-const dividerClass = 'h-px bg-separator border-0 my-0.5';
+  'm-0 text-[0.72rem] font-semibold tracking-[0.06em] uppercase text-muted-foreground';
+const rowLabelClass = 'text-[0.84rem] text-foreground leading-[1.35]';
 
 function Row({ label, children }: { label: React.ReactNode; children: React.ReactNode }) {
   return (
-    <div className="flex items-center justify-between gap-3">
+    <label className="flex items-center justify-between gap-4 cursor-pointer">
       <span className={rowLabelClass}>{label}</span>
-      <div className="flex items-center shrink-0">{children}</div>
-    </div>
+      <span className="flex items-center shrink-0">{children}</span>
+    </label>
   );
 }
 
 /** 单独一行、控件占满宽度（输入框、分段控件用） */
 function StackedRow({ label, children }: { label: React.ReactNode; children: React.ReactNode }) {
   return (
-    <div className="flex flex-col gap-[5px] min-w-0">
+    <div className="flex flex-col gap-1 min-w-0">
       <span className={rowLabelClass}>{label}</span>
       {children}
     </div>
@@ -52,17 +57,19 @@ function ClearableInput({
   onChange,
   onClear,
   ariaLabel,
+  clearLabel,
 }: {
   value: string;
   placeholder?: string;
   onChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
   onClear: () => void;
   ariaLabel: string;
+  clearLabel: string;
 }) {
   return (
     <div className="relative flex items-center">
       <input
-        className="w-full py-2 pr-[26px] pl-2.5 border border-border rounded-[10px] bg-secondary text-foreground font-sans text-[0.78rem] outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-muted-foreground placeholder:opacity-70 focus:border-primary focus:shadow-[0_0_0_3px_rgba(59,130,246,0.15)]"
+        className="w-full min-w-0 h-[34px] pl-[11px] pr-7 rounded-[9px] border border-input bg-input-bg text-foreground font-[inherit] text-[0.8rem] outline-none placeholder:text-muted-foreground placeholder:opacity-70 focus:border-ring"
         type="text"
         value={value}
         placeholder={placeholder}
@@ -73,19 +80,19 @@ function ClearableInput({
       {value ? (
         <button
           type="button"
-          className="absolute right-2 bg-transparent border-0 cursor-pointer text-muted-foreground p-0 leading-none text-[15px] flex items-center hover:text-foreground"
+          className="absolute right-1.5 inline-flex items-center justify-center size-5 p-0 border-0 rounded-full bg-transparent text-muted-foreground cursor-pointer hover:bg-accent hover:text-foreground-strong"
           onClick={onClear}
           tabIndex={-1}
-          aria-label="clear"
+          aria-label={clearLabel}
         >
-          ×
+          <X size={13} />
         </button>
       ) : null}
     </div>
   );
 }
 
-export default function Settings({ appConfig }: Props) {
+export default function Settings({ isOpen, onRequestClose, appConfig }: Props) {
   const { t } = useTranslation();
 
   const handleLatencyUrlChange = useCallback(
@@ -142,100 +149,113 @@ export default function Settings({ appConfig }: Props) {
   );
 
   return (
-    <div className="w-[340px] max-w-full flex flex-col gap-2.5">
-      <p className={sectionTitleClass}>{t('settings_latency')}</p>
+    <SideSheet
+      isOpen={isOpen}
+      onRequestClose={onRequestClose}
+      title={t('proxy_settings')}
+      size="sm"
+    >
+      <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain py-4 px-6 flex flex-col gap-3.5 max-[640px]:p-4">
+        <section className={sectionClass}>
+          <p className={sectionTitleClass}>{t('settings_latency')}</p>
 
-      <StackedRow label={t('latency_test_url')}>
-        <ClearableInput
-          value={appConfig.latencyTestUrl}
-          onChange={handleLatencyUrlChange}
-          onClear={handleLatencyUrlClear}
-          ariaLabel={t('latency_test_url')}
-        />
-      </StackedRow>
+          <StackedRow label={t('latency_test_url')}>
+            <ClearableInput
+              value={appConfig.latencyTestUrl}
+              onChange={handleLatencyUrlChange}
+              onClear={handleLatencyUrlClear}
+              ariaLabel={t('latency_test_url')}
+              clearLabel={t('Clear')}
+            />
+          </StackedRow>
 
-      <StackedRow label={t('latency_test_timeout')}>
-        <SegmentedControl
-          options={latencyTimeoutOptions}
-          value={appConfig.latencyTestTimeout}
-          onChange={(v) => updateAppConfig('latencyTestTimeout', v)}
-          label={t('latency_test_timeout')}
-        />
-      </StackedRow>
+          <StackedRow label={t('latency_test_timeout')}>
+            <SegmentedControl
+              options={latencyTimeoutOptions}
+              value={appConfig.latencyTestTimeout}
+              onChange={(v) => updateAppConfig('latencyTestTimeout', v)}
+              label={t('latency_test_timeout')}
+            />
+          </StackedRow>
 
-      <StackedRow label={t('provider_healthcheck_timeout')}>
-        <SegmentedControl
-          options={healthcheckTimeoutOptions}
-          value={appConfig.providerHealthcheckTimeout}
-          onChange={(v) => updateAppConfig('providerHealthcheckTimeout', v)}
-          label={t('provider_healthcheck_timeout')}
-        />
-      </StackedRow>
+          <StackedRow label={t('provider_healthcheck_timeout')}>
+            <SegmentedControl
+              options={healthcheckTimeoutOptions}
+              value={appConfig.providerHealthcheckTimeout}
+              onChange={(v) => updateAppConfig('providerHealthcheckTimeout', v)}
+              label={t('provider_healthcheck_timeout')}
+            />
+          </StackedRow>
 
-      <StackedRow label={t('latency_test_expected_status')}>
-        <ClearableInput
-          value={appConfig.latencyTestExpectedStatus}
-          placeholder="200/204"
-          onChange={handleExpectedStatusChange}
-          onClear={handleExpectedStatusClear}
-          ariaLabel={t('latency_test_expected_status')}
-        />
-      </StackedRow>
+          <StackedRow label={t('latency_test_expected_status')}>
+            <ClearableInput
+              value={appConfig.latencyTestExpectedStatus}
+              placeholder="200/204"
+              onChange={handleExpectedStatusChange}
+              onClear={handleExpectedStatusClear}
+              ariaLabel={t('latency_test_expected_status')}
+              clearLabel={t('Clear')}
+            />
+          </StackedRow>
 
-      <Row label={t('prefer_backend_test_url')}>
-        <Switch
-          name="preferBackendLatencyTestUrl"
-          checked={appConfig.preferBackendLatencyTestUrl}
-          onChange={(v: boolean) => updateAppConfig('preferBackendLatencyTestUrl', v)}
-        />
-      </Row>
+          <Row label={t('prefer_backend_test_url')}>
+            <Switch
+              name="preferBackendLatencyTestUrl"
+              checked={appConfig.preferBackendLatencyTestUrl}
+              onChange={(v: boolean) => updateAppConfig('preferBackendLatencyTestUrl', v)}
+            />
+          </Row>
+        </section>
 
-      <hr className={dividerClass} />
-      <p className={sectionTitleClass}>{t('settings_display')}</p>
+        <section className={sectionClass}>
+          <p className={sectionTitleClass}>{t('settings_display')}</p>
 
-      <StackedRow label={t('sort_in_grp')}>
-        <SegmentedControl
-          options={sortOptions}
-          value={sortKey}
-          onChange={handleSortChange}
-          label={t('sort_in_grp')}
-        />
-      </StackedRow>
+          <StackedRow label={t('sort_in_grp')}>
+            <SegmentedControl
+              options={sortOptions}
+              value={sortKey}
+              onChange={handleSortChange}
+              label={t('sort_in_grp')}
+            />
+          </StackedRow>
 
-      <Row label={t('hide_unavail_proxies')}>
-        <Switch
-          name="hideUnavailableProxies"
-          checked={appConfig.hideUnavailableProxies}
-          onChange={(v: boolean) => updateAppConfig('hideUnavailableProxies', v)}
-        />
-      </Row>
+          <Row label={t('hide_unavail_proxies')}>
+            <Switch
+              name="hideUnavailableProxies"
+              checked={appConfig.hideUnavailableProxies}
+              onChange={(v: boolean) => updateAppConfig('hideUnavailableProxies', v)}
+            />
+          </Row>
 
-      <Row label={t('double_column_layout')}>
-        <Switch
-          name="proxiesLayout"
-          checked={appConfig.proxiesLayout === 'double'}
-          onChange={(v: boolean) => updateAppConfig('proxiesLayout', v ? 'double' : 'single')}
-        />
-      </Row>
+          <Row label={t('double_column_layout')}>
+            <Switch
+              name="proxiesLayout"
+              checked={appConfig.proxiesLayout === 'double'}
+              onChange={(v: boolean) => updateAppConfig('proxiesLayout', v ? 'double' : 'single')}
+            />
+          </Row>
 
-      <Row label={t('group_by_provider')}>
-        <Switch
-          name="proxyGroupByProvider"
-          checked={appConfig.proxyGroupByProvider}
-          onChange={(v: boolean) => updateAppConfig('proxyGroupByProvider', v)}
-        />
-      </Row>
+          <Row label={t('group_by_provider')}>
+            <Switch
+              name="proxyGroupByProvider"
+              checked={appConfig.proxyGroupByProvider}
+              onChange={(v: boolean) => updateAppConfig('proxyGroupByProvider', v)}
+            />
+          </Row>
+        </section>
 
-      <hr className={dividerClass} />
-      <p className={sectionTitleClass}>{t('settings_behavior')}</p>
+        <section className={sectionClass}>
+          <p className={sectionTitleClass}>{t('settings_behavior')}</p>
 
-      <Row label={t('auto_close_conns')}>
-        <Switch
-          name="autoCloseOldConns"
-          checked={appConfig.autoCloseOldConns}
-          onChange={(v: boolean) => updateAppConfig('autoCloseOldConns', v)}
-        />
-      </Row>
-    </div>
+          <Row label={t('auto_close_conns')}>
+            <Switch
+              name="autoCloseOldConns"
+              checked={appConfig.autoCloseOldConns}
+              onChange={(v: boolean) => updateAppConfig('autoCloseOldConns', v)}
+            />
+          </Row>
+        </section>
+      </div>
+    </SideSheet>
   );
 }

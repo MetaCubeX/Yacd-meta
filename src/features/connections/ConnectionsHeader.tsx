@@ -33,6 +33,7 @@ type Props = {
   onToggleSwitcher: () => void;
   onCloseFiltered: () => void;
   onCloseAll: () => void;
+  isSettingsOpen: boolean;
   onOpenSettings: () => void;
 };
 
@@ -50,6 +51,7 @@ export function ConnectionsHeader({
   onToggleSwitcher,
   onCloseFiltered,
   onCloseAll,
+  isSettingsOpen,
   onOpenSettings,
 }: Props) {
   const { t } = useTranslation();
@@ -121,6 +123,8 @@ export function ConnectionsHeader({
         <HeaderIconButton
           icon={<SlidersVertical size={17} />}
           label={t('conn_settings')}
+          active={isSettingsOpen}
+          expanded={isSettingsOpen}
           onClick={onOpenSettings}
         />
       </HeaderActions>

@@ -616,11 +616,11 @@ export function useProxiesPage({
   proxiesLayout: string;
 }) {
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const openSettings = useCallback(() => {
+    setIsSettingsOpen(true);
+  }, []);
   const closeSettings = useCallback(() => {
     setIsSettingsOpen(false);
-  }, []);
-  const toggleSettings = useCallback(() => {
-    setIsSettingsOpen((v) => !v);
   }, []);
 
   const [activeTab, setActiveTab] = useState<'proxies' | 'providers'>('proxies');
@@ -637,7 +637,7 @@ export function useProxiesPage({
 
   return {
     isSettingsOpen,
-    toggleSettings,
+    openSettings,
     closeSettings,
     activeTab,
     setActiveTab,

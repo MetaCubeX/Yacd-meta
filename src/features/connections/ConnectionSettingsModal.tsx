@@ -1,8 +1,8 @@
-import { Columns2, SlidersVertical, Tag, Trash2, X } from 'lucide-react';
+import { Columns2, SlidersVertical, Tag, Trash2 } from 'lucide-react';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
-import Modal from '~/ui/Modal';
+import { SideSheet } from '~/ui/SideSheet';
 import Switch from '~/ui/Switch';
 import { Tabs, TabsIndicator, TabsList, TabsPanel, TabsTab } from '~/ui/Tabs';
 
@@ -67,28 +67,13 @@ export default function ConnectionSettingsModal({
   ];
 
   return (
-    <Modal
+    <SideSheet
       isOpen={isOpen}
       onRequestClose={onRequestClose}
       shouldCloseOnEsc={!isDragging}
       title={t('conn_settings')}
-      // Docked to the right edge so the connection table stays visible.
-      // No transform/translate at rest so dnd-kit's position: fixed DragOverlay is not offset.
-      className="flex flex-col top-3 right-3 bottom-3 left-auto translate-none w-[min(600px,calc(100vw-24px))] max-h-none p-0 rounded-2xl overflow-hidden border border-border shadow-popover transition-[opacity,translate] duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] data-starting-style:scale-100 data-ending-style:scale-100 data-starting-style:translate-x-6 data-ending-style:translate-x-6 motion-reduce:transition-none max-[640px]:inset-0 max-[640px]:w-screen max-[640px]:border-0 max-[640px]:rounded-none"
-      overlayClassName="bg-transparent"
+      size="md"
     >
-      <div className="flex items-center shrink-0 py-4 px-[22px] border-b border-separator">
-        <span className="text-base font-semibold text-foreground-strong">{t('conn_settings')}</span>
-        <button
-          type="button"
-          className="flex items-center justify-center ml-auto size-[26px] border-0 rounded-full bg-badge text-muted-foreground cursor-pointer hover:bg-accent hover:text-foreground-strong"
-          onClick={onRequestClose}
-          aria-label={t('close')}
-        >
-          <X size={15} />
-        </button>
-      </div>
-
       <Tabs
         className="grid grid-cols-[164px_minmax(0,1fr)] flex-1 min-h-0 max-[640px]:grid-cols-1 max-[640px]:grid-rows-[auto_minmax(0,1fr)]"
         value={pane}
@@ -218,17 +203,7 @@ export default function ConnectionSettingsModal({
           )}
         </TabsPanel>
       </Tabs>
-
-      <div className="flex items-center justify-end shrink-0 py-3 px-[22px] border-t border-separator">
-        <button
-          type="button"
-          className="h-9 px-5 rounded-[10px] border-0 bg-primary text-primary-foreground font-[inherit] text-[0.8rem] font-medium cursor-pointer hover:brightness-108"
-          onClick={onRequestClose}
-        >
-          {t('done')}
-        </button>
-      </div>
-    </Modal>
+    </SideSheet>
   );
 }
 

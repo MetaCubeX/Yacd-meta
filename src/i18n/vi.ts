@@ -21,6 +21,7 @@ export const data = {
   Down: 'Xuống',
   'Test Latency': 'Kiểm tra độ trễ',
   settings: 'Cài đặt',
+  proxy_settings: 'Cài đặt proxy',
   proxy_groups: 'Nhóm',
   group_kind_all: 'Tất cả',
   policy_groups: 'Nhóm chính sách',

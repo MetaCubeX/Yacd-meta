@@ -31,6 +31,7 @@ export const data = {
   Down: '下载',
   'Test Latency': '延迟测速',
   settings: '设置',
+  proxy_settings: '代理设置',
   general: '常规',
   management: '管理',
   dashboard: '面板',

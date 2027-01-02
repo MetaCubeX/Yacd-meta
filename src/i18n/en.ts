@@ -30,6 +30,7 @@ export const data = {
   Down: 'Down',
   'Test Latency': 'Test Latency',
   settings: 'settings',
+  proxy_settings: 'Proxy settings',
   general: 'General',
   management: 'Management',
   dashboard: 'Dashboard',

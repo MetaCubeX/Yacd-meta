@@ -1,5 +1,4 @@
 import { ChevronDown, ChevronUp, SlidersVertical, Zap } from 'lucide-react';
-import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { proxyFilterText } from '~/store/proxies';
@@ -13,18 +12,13 @@ import {
   HeaderTitle,
   PageHeader,
 } from '~/ui/PageHeader';
-import { Popover } from '~/ui/Popover';
 import { RotateIcon } from '~/ui/RotateIcon';
 import { TextFilter } from '~/ui/TextFilter';
-
-import Settings from './Settings';
 
 // Desktop DOM order is title -> tabs -> search -> actions; on narrow screens
 // actions move to row 1 and search occupies row 2 via its 100% flex-basis.
 export const proxiesHeaderActionsClass = 'max-[1024px]:order-1';
 export const proxiesHeaderSearchClass = 'max-[1024px]:order-2';
-
-type AppConfig = React.ComponentProps<typeof Settings>['appConfig'];
 
 type TabKey = 'proxies' | 'providers';
 
@@ -37,10 +31,8 @@ type Props = {
   providerCount: number;
   /** 搜索后可见的提供商数，只影响标签上的计数 */
   visibleProviderCount: number;
-  appConfig: AppConfig;
   isSettingsOpen: boolean;
-  toggleSettings: () => void;
-  closeSettings: () => void;
+  onOpenSettings: () => void;
   onToggleCollapseAll: () => void;
   allCollapsed: boolean;
   onTestAll: () => void;
@@ -55,10 +47,8 @@ export function ProxiesHeader({
   groupCount,
   providerCount,
   visibleProviderCount,
-  appConfig,
   isSettingsOpen,
-  toggleSettings,
-  closeSettings,
+  onOpenSettings,
   onToggleCollapseAll,
   allCollapsed,
   onTestAll,
@@ -117,22 +107,13 @@ export function ProxiesHeader({
           onClick={onTestAll}
         />
 
-        <Popover
-          isOpen={isSettingsOpen}
-          onClose={closeSettings}
-          label={t('settings')}
-          trigger={
-            <HeaderIconButton
-              icon={<SlidersVertical size={17} />}
-              label={t('settings')}
-              active={isSettingsOpen}
-              expanded={isSettingsOpen}
-              onClick={toggleSettings}
-            />
-          }
-        >
-          <Settings appConfig={appConfig} />
-        </Popover>
+        <HeaderIconButton
+          icon={<SlidersVertical size={17} />}
+          label={t('proxy_settings')}
+          active={isSettingsOpen}
+          expanded={isSettingsOpen}
+          onClick={onOpenSettings}
+        />
       </HeaderActions>
     </PageHeader>
   );

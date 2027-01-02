@@ -29,6 +29,7 @@ import { ProxiesHeader } from './ProxiesHeader';
 import { ProxiesSkeleton } from './ProxiesSkeleton';
 import { ProxyGroup } from './ProxyGroup';
 import { ProxyProvider } from './ProxyProvider';
+import Settings from './Settings';
 import { ProxiesAppConfig } from './utils';
 
 // Skip layout/paint for off-screen groups; `auto` retains last rendered height so scrolling does not jump.
@@ -73,7 +74,7 @@ function ProxiesContent({ collapsibleIsOpen, apiConfig, appConfig }: ContentProp
 
   const {
     isSettingsOpen,
-    toggleSettings,
+    openSettings,
     closeSettings,
     activeTab,
     setActiveTab,
@@ -219,10 +220,8 @@ function ProxiesContent({ collapsibleIsOpen, apiConfig, appConfig }: ContentProp
         groupCount={searchedGroupNames.length}
         providerCount={proxyProviders.length}
         visibleProviderCount={visibleProviders.length}
-        appConfig={appConfig}
         isSettingsOpen={isSettingsOpen}
-        toggleSettings={toggleSettings}
-        closeSettings={closeSettings}
+        onOpenSettings={openSettings}
         onToggleCollapseAll={toggleCollapseAll}
         allCollapsed={allCollapsed}
         onTestAll={testAll}
@@ -231,6 +230,7 @@ function ProxiesContent({ collapsibleIsOpen, apiConfig, appConfig }: ContentProp
         isUpdatingProviders={isUpdatingProviders}
       />
       {content}
+      <Settings isOpen={isSettingsOpen} onRequestClose={closeSettings} appConfig={appConfig} />
     </div>
   );
 }
