@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.11.0](https://github.com/MetaCubeX/Yacd-meta/compare/v0.10.0...v0.11.0) (2027-01-02)
+
+
+### Features
+
+* **logs:** add tag grouping, volume timeline, bidirectional scroll, and custom Select ([23c8f1d](https://github.com/MetaCubeX/Yacd-meta/commit/23c8f1d513beb56e9e4882b0b43c89913b0f53c4))
+
+
+### Bug Fixes
+
+* **config:** rename about section to version and deduplicate backend alias ([5fe71db](https://github.com/MetaCubeX/Yacd-meta/commit/5fe71dbc25f21e15e5c8242093373779dfe0031c))
+
+
+### Performance Improvements
+
+* **proxies:** use compositor FLIP motion for bulk expand and collapse ([b2f3c02](https://github.com/MetaCubeX/Yacd-meta/commit/b2f3c022b04d0f83c75ab10468321208ae9c8a8a))
+
 ## [0.10.0](https://github.com/MetaCubeX/Yacd-meta/compare/v0.9.0...v0.10.0) (2026-12-29)
 
 
